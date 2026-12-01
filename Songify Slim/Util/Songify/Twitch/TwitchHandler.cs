@@ -349,12 +349,8 @@ public static class TwitchHandler
             {
                 try
                 {
-                    if (GlobalObjects.QueueTracks.Count > 0)
-                    {
-                        string timeToPlay = await GetEstimatedTimeToPlay(track.Id);
-
-                        response = response.Replace("{ttp}", timeToPlay);
-                    }
+                    string timeToPlay = await GetEstimatedTimeToPlay(track.Id, refreshIfMissing: true);
+                    response = response.Replace("{ttp}", timeToPlay);
                 }
                 catch (Exception exception)
                 {
@@ -1655,12 +1651,8 @@ public static class TwitchHandler
             {
                 try
                 {
-                    if (GlobalObjects.QueueTracks.Count > 0)
-                    {
-                        string timeToPlay = await GetEstimatedTimeToPlay(sr.VideoId);
-
-                        response = response.Replace("{ttp}", timeToPlay);
-                    }
+                    string timeToPlay = await GetEstimatedTimeToPlay(sr.VideoId, refreshIfMissing: true);
+                    response = response.Replace("{ttp}", timeToPlay);
                 }
                 catch (Exception exception)
                 {
@@ -2090,10 +2082,21 @@ public static class TwitchHandler
 
         List<string> songDetails = [];
 
+        // One queue snapshot and one playback lookup for all of the user's songs.
+        List<RequestObject> queue = GlobalObjects.QueueTracks.ToList();
+        TimeSpan?[] startsIn = showTimeToPlay ? await GetQueueStartTimesAsync(queue) : null;
+
         foreach (QueueItem item in queueItems)
         {
-            string timeToPlay = showTimeToPlay ? await GetEstimatedTimeToPlay(item.Id) : "";
-            string entry = betweenTemplate
+            string timeToPlay = "";
+            if (startsIn != null)
+            {
+                int index = FindUpcomingIndex(queue, item.Id);
+                if (index >= 0)
+                    timeToPlay = FormatTimeToPlay(startsIn[index]);
+            }
+
+            string entry = ReplaceRequester(betweenTemplate, item.Requester ?? "")
                 .Replace("{pos}", $"#{item.Position}")
                 .Replace("{song}", item.Title)
                 .Replace("{ttp}", timeToPlay);
@@ -2111,20 +2114,45 @@ public static class TwitchHandler
     {
         if (!await PreCheckCommandAsync(cmd, cmdParams, message))
             return;
-        string output = "";
-        int counter = 1;
-        foreach (RequestObject requestObject in GlobalObjects.QueueTracks.Take(5))
-        {
-            output += $"#{counter} {requestObject.Artist} - {requestObject.Title}";
-            if (requestObject.Requester != "Spotify") output += $" (@{requestObject.Requester})";
-            output += " | ";
-            counter++;
-        }
-        output = output.TrimEnd(' ', '|');
-        string response = cmd.Response;
-        response = response.Replace("{queue}", output);
-        response = response.Replace("{user}", message.ChatterUserName);
+        // Snapshot including the playing entry (TTP needs its remaining time), but only list what's up next.
+        List<RequestObject> snapshot = GlobalObjects.QueueTracks.Take(6).ToList();
+        int skip = snapshot.Count > 0 && snapshot[0].Played == -1 ? 1 : 0;
+        List<RequestObject> queue = snapshot.Skip(skip).Take(5).ToList();
+        string response = cmd.Response ?? "";
 
+        if (response.Contains("{songs}") && response.Contains("{/songs}"))
+        {
+            // Custom per-song template, same syntax as !pos: {songs}{pos} {song} (@{req}) in {ttp}{/songs}
+            string[] split = response.Split(["{songs}", "{/songs}"], StringSplitOptions.None);
+            string template = split[1];
+            TimeSpan?[] startsIn = template.Contains("{ttp}") ? await GetQueueStartTimesAsync(snapshot) : null;
+
+            List<string> entries = [];
+            for (int i = 0; i < queue.Count; i++)
+            {
+                entries.Add(ReplaceRequester(template, GetChatRequester(queue[i]))
+                    .Replace("{pos}", $"#{i + 1}")
+                    .Replace("{song}", $"{queue[i].Artist} - {queue[i].Title}")
+                    .Replace("{ttp}", startsIn != null ? FormatTimeToPlay(startsIn[i + skip]) : ""));
+            }
+
+            response = split[0] + string.Join(" | ", entries) + split[2];
+        }
+        else
+        {
+            List<string> entries = [];
+            for (int i = 0; i < queue.Count; i++)
+            {
+                string entry = $"#{i + 1} {queue[i].Artist} - {queue[i].Title}";
+                string requester = GetChatRequester(queue[i]);
+                if (requester != "") entry += $" (@{requester})";
+                entries.Add(entry);
+            }
+
+            response = response.Replace("{queue}", string.Join(" | ", entries));
+        }
+
+        response = response.Replace("{user}", message.ChatterUserName);
         SendOrAnnounceMessage(response, cmd);
     }
 
@@ -3050,14 +3078,26 @@ public static class TwitchHandler
         TwitchUserSyncTimer.Start();
     }
 
+    /// <summary>Parses "m:ss" (Spotify) or "hh:mm:ss" (Pear, TimeSpan.ToString()) into a TimeSpan.</summary>
     public static TimeSpan ParseLength(string length)
     {
-        string[] parts = length.Split(':');
+        if (string.IsNullOrWhiteSpace(length))
+            return TimeSpan.Zero;
+
+        string[] parts = length.Trim().Split(':');
         if (parts.Length == 2 &&
             int.TryParse(parts[0], out int minutes) &&
             int.TryParse(parts[1], out int seconds))
         {
             return new TimeSpan(0, 0, minutes, seconds);
+        }
+
+        if (parts.Length == 3 &&
+            int.TryParse(parts[0], out int h) &&
+            int.TryParse(parts[1], out int m) &&
+            int.TryParse(parts[2], out int s))
+        {
+            return new TimeSpan(h, m, s);
         }
 
         return TimeSpan.Zero;
@@ -3958,53 +3998,165 @@ public static class TwitchHandler
         return song;
     }
 
-    private static async Task<string> GetEstimatedTimeToPlay(string trackId)
+    /// <summary>
+    /// Estimated time until <paramref name="trackId"/> starts playing: the time left on the playing track
+    /// plus the full length of every track queued before it (the track's own length is not counted).
+    /// </summary>
+    /// <param name="refreshIfMissing">
+    /// Right after a request is queued the player's queue endpoint can lag behind; when set, a missing
+    /// track triggers one delayed queue refresh before giving up.
+    /// </param>
+    private static async Task<string> GetEstimatedTimeToPlay(string trackId, bool refreshIfMissing = false)
     {
         try
         {
-            ObservableCollection<RequestObject> queue = GlobalObjects.QueueTracks;
-            int index = -1;
+            if (string.IsNullOrEmpty(trackId))
+                return "";
 
-            // Find the index of the track
-            for (int i = 0; i < queue.Count; i++)
+            // Snapshot: QueueTracks is cleared and refilled on the dispatcher while we await below.
+            List<RequestObject> queue = GlobalObjects.QueueTracks.ToList();
+            int index = FindUpcomingIndex(queue, trackId);
+
+            if (index == -1 && refreshIfMissing)
             {
-                if (queue[i].Trackid != trackId) continue;
-                index = i;
-                break;
+                await Task.Delay(1500);
+                await GlobalObjects.QueueUpdateQueueWindow();
+                queue = GlobalObjects.QueueTracks.ToList();
+                index = FindUpcomingIndex(queue, trackId);
             }
 
             if (index == -1)
                 return "";
 
-            TimeSpan total = TimeSpan.Zero;
-
-            for (int i = 0; i <= index; i++)
-            {
-                RequestObject track = queue[i];
-
-                if (i == 0)
-                {
-                    // Always treat index 0 as the currently playing track
-                    TrackInfo currentInfo = await SpotifyApiHandler.GetSongInfo();
-                    if (currentInfo == null) continue;
-                    if (currentInfo.SongId != GlobalObjects.CurrentSong.SongId)
-                        continue;
-
-                    int timeLeft = Math.Max(0, currentInfo.DurationTotal - currentInfo.Progress);
-                    total += TimeSpan.FromMilliseconds(timeLeft);
-                }
-                else
-                {
-                    total += ParseLength(track.Length);
-                }
-            }
-
-            return $"{(int)total.TotalMinutes}m {total.Seconds}s";
+            TimeSpan?[] startsIn = await GetQueueStartTimesAsync(queue);
+            return FormatTimeToPlay(startsIn[index]);
         }
         catch (Exception ex)
         {
             Logger.Error(LogSource.Twitch, "Error calculating TTP", ex);
             return "";
+        }
+    }
+
+    /// <summary>
+    /// Time until each entry of <paramref name="queue"/> starts playing, using a single playback lookup.
+    /// The playing entry gets <see cref="TimeSpan.Zero"/>; entries that already played (the snapshot is
+    /// older than the current track) get null.
+    /// </summary>
+    private static async Task<TimeSpan?[]> GetQueueStartTimesAsync(List<RequestObject> queue)
+    {
+        TimeSpan?[] startsIn = new TimeSpan?[queue.Count];
+        if (queue.Count == 0)
+            return startsIn;
+
+        bool firstIsPlaying = queue[0].Played == -1;
+        int start;
+        TimeSpan offset;
+
+        (string PlayingId, TimeSpan Remaining)? playback = await GetPlaybackRemainingAsync();
+        if (playback is { } p)
+        {
+            offset = p.Remaining;
+            // Normally the playing track is queue[0]. If the track changed since the snapshot it sits a little
+            // further down and everything before it has already played. Only look near the top so a queued
+            // copy of the playing song isn't mistaken for it.
+            int playingIndex = queue.FindIndex(0, Math.Min(3, queue.Count), t => t.Trackid == p.PlayingId);
+            if (playingIndex >= 0)
+            {
+                startsIn[playingIndex] = TimeSpan.Zero;
+                start = playingIndex + 1;
+            }
+            else if (firstIsPlaying)
+            {
+                startsIn[0] = TimeSpan.Zero;
+                start = 1;
+            }
+            else
+            {
+                start = 0; // The playing track isn't listed; queue[0] is up next.
+            }
+        }
+        else if (firstIsPlaying)
+        {
+            // No live progress: the playing track's full length is the best estimate.
+            startsIn[0] = TimeSpan.Zero;
+            offset = ParseLength(queue[0].Length);
+            start = 1;
+        }
+        else
+        {
+            offset = TimeSpan.Zero;
+            start = 0;
+        }
+
+        for (int i = start; i < queue.Count; i++)
+        {
+            startsIn[i] = offset;
+            offset += ParseLength(queue[i].Length);
+        }
+
+        return startsIn;
+    }
+
+    private static string FormatTimeToPlay(TimeSpan? startsIn) =>
+        startsIn is { } t ? $"{(int)t.TotalMinutes}m {t.Seconds}s" : "";
+
+    // A requester placeholder ({req} or {requester}), optionally with "@" and wrapped in () or [].
+    private static readonly Regex WrappedRequesterPlaceholder =
+        new(@"\s*(?:\(\s*@?\{(?:req|requester)\}\s*\)|\[\s*@?\{(?:req|requester)\}\s*\])", RegexOptions.Compiled);
+
+    private static readonly Regex BareRequesterPlaceholder =
+        new(@"\s*@?\{(?:req|requester)\}", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Fills {req} / {requester} in a per-song template. With no requester the placeholder is removed
+    /// together with its "@" and surrounding brackets, so "(@{req})" doesn't leave "(@)" behind.
+    /// </summary>
+    private static string ReplaceRequester(string template, string requester)
+    {
+        if (!string.IsNullOrEmpty(requester))
+            return template.Replace("{req}", requester).Replace("{requester}", requester);
+
+        string result = WrappedRequesterPlaceholder.Replace(template, "");
+        return BareRequesterPlaceholder.Replace(result, "");
+    }
+
+    /// <summary>Requester name for chat, or "" for tracks the player queued itself (playlist / autoplay).</summary>
+    private static string GetChatRequester(RequestObject item) =>
+        item.Requester is null or "Spotify" or "spotify" or "YouTube" or "youtube" or "Skipping..."
+            ? ""
+            : item.Requester;
+
+    /// <summary>Index of the first upcoming (not currently playing) queue entry with this id, or -1.</summary>
+    private static int FindUpcomingIndex(List<RequestObject> queue, string trackId)
+    {
+        if (queue.Count == 0)
+            return -1;
+
+        // Skip the playing entry so requesting the current song doesn't match it.
+        int searchFrom = queue[0].Played == -1 ? 1 : 0;
+        return searchFrom >= queue.Count ? -1 : queue.FindIndex(searchFrom, t => t.Trackid == trackId);
+    }
+
+    /// <summary>Id and remaining time of the track the active player is playing, or null if unknown.</summary>
+    private static async Task<(string PlayingId, TimeSpan Remaining)?> GetPlaybackRemainingAsync()
+    {
+        switch (Settings.Player)
+        {
+            case Enums.PlayerType.Spotify:
+                TrackInfo info = await SpotifyApiHandler.GetSongInfo();
+                if (info == null || string.IsNullOrEmpty(info.SongId))
+                    return null;
+                return (info.SongId, TimeSpan.FromMilliseconds(Math.Max(0, info.DurationTotal - info.Progress)));
+
+            case Enums.PlayerType.Pear:
+                PearResponse now = await PearApi.GetNowPlayingAsync();
+                if (now == null || string.IsNullOrEmpty(now.VideoId))
+                    return null;
+                return (now.VideoId, TimeSpan.FromSeconds(Math.Max(0, now.SongDuration - now.ElapsedSeconds)));
+
+            default:
+                return null;
         }
     }
 

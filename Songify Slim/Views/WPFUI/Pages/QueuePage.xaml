@@ -222,6 +222,7 @@
                 Background="Transparent"
                 BorderThickness="0"
                 ItemsSource="{Binding PendingQueueTracks}"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                 SelectedItem="{Binding SelectedQueueItem, Mode=TwoWay}"
                 VirtualizingPanel.IsVirtualizing="False">
                 <ListBox.ItemContainerStyle>
@@ -288,6 +289,7 @@
                                     Orientation="Vertical">
                                     <TextBlock
                                         MaxWidth="400"
+                                        HorizontalAlignment="Left"
                                         FontSize="16"
                                         FontWeight="SemiBold"
                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"

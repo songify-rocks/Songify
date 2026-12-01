@@ -1101,7 +1101,7 @@
     <value>URL of the playlist</value>
   </data>
   <data name="param_song_list_description" xml:space="preserve">
-    <value>For !pos command only, creates a list of songs that the user has in the queue with their position</value>
+    <value>For !pos and !queue: repeats the part between the tags for each song. Inside it use {pos}, {song}, {req} and {ttp}</value>
   </data>
   <data name="param_votes_description" xml:space="preserve">
     <value>Number of votes for voteskip votes/total</value>
@@ -1133,7 +1133,7 @@
     <value>The users userlevel (Folower, Subscriber etc)</value>
   </data>
   <data name="param_time_to_play_description" xml:space="preserve">
-    <value>The time in mm:ss when the song request will play.</value>
+    <value>Estimated time until the song starts playing (e.g. 3m 20s). Works in song request replies and inside {songs}...{/songs} for !pos and !queue.</value>
   </data>
   <data name="window_botresponses_cmd_bansong" xml:space="preserve">
     <value>Adds the current song to the blocklist and skips it.</value>
