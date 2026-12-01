@@ -13,7 +13,7 @@
     ScrollViewer.VerticalScrollBarVisibility="Disabled">
     <Page.Resources>
         <Style x:Key="SettingsNavItemStyle" TargetType="ListBoxItem">
-            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="Padding" Value="12,7" />
             <Setter Property="Margin" Value="0,1" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -56,27 +56,40 @@
             </Setter>
         </Style>
     </Page.Resources>
-    <Grid Margin="24,16,24,16">
+    <Grid Margin="20,12,20,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="0,0,0,16">
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock
-                    FontSize="28"
-                    FontWeight="SemiBold"
-                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                    Text="{DynamicResource menu_file_settings}" />
-                <TextBlock
-                    Margin="0,2,0,0"
-                    FontSize="13"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="{DynamicResource window_settings_page_subtitle}" />
-            </StackPanel>
+        <!--  Slim toolbar: title, search, response variables  -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                Margin="0,0,20,0"
+                VerticalAlignment="Center"
+                FontSize="20"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="{DynamicResource menu_file_settings}" />
+            <ui:TextBox
+                x:Name="SearchBox"
+                Grid.Column="1"
+                MinWidth="250"
+                MaxWidth="340"
+                Margin="0,0,12,0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                ClearButtonEnabled="True"
+                Icon="{ui:SymbolIcon Search24}"
+                PreviewKeyDown="SearchBox_OnPreviewKeyDown"
+                TextChanged="SearchBox_OnTextChanged" />
             <ui:Button
-                HorizontalAlignment="Right"
+                Grid.Column="2"
                 VerticalAlignment="Center"
                 Appearance="Secondary"
                 Click="BtnResponseParams_OnClick"
@@ -86,28 +99,49 @@
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="190" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <ui:Card
+            <Border
                 Grid.Column="0"
                 Margin="0,0,16,0"
-                Padding="6"
-                VerticalAlignment="Top">
+                Padding="0,0,6,0"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,0,1,0">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <ListBox
                         x:Name="NavList"
-                        Margin="0,0,15,0"
+                        Margin="0,0,8,0"
                         Background="Transparent"
                         BorderThickness="0"
                         ItemContainerStyle="{StaticResource SettingsNavItemStyle}"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                         SelectionChanged="NavList_OnSelectionChanged" />
                 </ScrollViewer>
-            </ui:Card>
+            </Border>
 
             <settings:SettingsPanel x:Name="Panel" Grid.Column="1" />
+
+            <!--  Overview: pinned sections as tiles, then every section  -->
+            <ScrollViewer
+                x:Name="OverviewView"
+                Grid.Column="1"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto"
+                Visibility="Collapsed">
+                <StackPanel x:Name="OverviewHost" Margin="0,0,15,12" />
+            </ScrollViewer>
+
+            <!--  Search results  -->
+            <ScrollViewer
+                x:Name="SearchView"
+                Grid.Column="1"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto"
+                Visibility="Collapsed">
+                <StackPanel x:Name="SearchHost" Margin="0,0,15,12" />
+            </ScrollViewer>
         </Grid>
     </Grid>
 </Page>

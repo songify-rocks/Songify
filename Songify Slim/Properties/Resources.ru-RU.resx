@@ -3041,4 +3041,28 @@ gwyden - Hertz - karimawii
   <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
     <value>Перенаправляет весь трафик Spotify (вход в учётную запись, Web API, поиск ссылок) через прокси-сервер, например в случаях, если API Spotify возвращает ошибку о недоступности в вашей стране. Поддерживаемые форматы: host:port, http://host:port, socks5://host:port. Изменения применяются при следующем запросе.</value>
   </data>
+  <data name="window_settings_search_placeholder" xml:space="preserve">
+    <value>Настройки поиска</value>
+  </data>
+  <data name="window_settings_nav_pinned" xml:space="preserve">
+    <value>Закреплено</value>
+  </data>
+  <data name="window_settings_pin" xml:space="preserve">
+    <value>Закрепить вверху</value>
+  </data>
+  <data name="window_settings_unpin" xml:space="preserve">
+    <value>Открепить</value>
+  </data>
+  <data name="window_settings_overview_pin_hint" xml:space="preserve">
+    <value>Закрепите наиболее часто используемые разделы с помощью звездочки на боковой панели. Они будут отображаться здесь.</value>
+  </data>
+  <data name="window_settings_search_sections" xml:space="preserve">
+    <value>Разделы</value>
+  </data>
+  <data name="window_settings_search_settings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="window_settings_search_no_results" xml:space="preserve">
+    <value>Настройки не соответствуют "{0}"</value>
+  </data>
 </root>

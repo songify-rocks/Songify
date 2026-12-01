@@ -3019,4 +3019,49 @@ Você ainda pode acessar o Songify Premium a qualquer momento na página inicial
   <data name="window_settings_integration_reply_disabled_command" xml:space="preserve">
     <value>Responda no chat quando um comando desativado for usado.</value>
   </data>
+  <data name="window_settings_spotify_proxy_title" xml:space="preserve">
+    <value>Proxy</value>
+  </data>
+  <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
+    <value>Encaminhe todo o tráfego do Spotify (login, API Web, buscas de links) por meio de um servidor proxy, por exemplo, se o Spotify informar que o serviço não está disponível em seu país. Formatos suportados: host:porta, http://host:porta, socks5://host:porta. As alterações serão aplicadas à próxima requisição.</value>
+  </data>
+  <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
+    <value>Use um proxy para o Spotify</value>
+  </data>
+  <data name="window_settings_spotify_proxy_address" xml:space="preserve">
+    <value>Endereço proxy</value>
+  </data>
+  <data name="window_settings_spotify_proxy_username" xml:space="preserve">
+    <value>Nome de usuário (opcional)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_password" xml:space="preserve">
+    <value>Senha (opcional)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_test" xml:space="preserve">
+    <value>Teste de conexão</value>
+  </data>
+  <data name="window_settings_search_placeholder" xml:space="preserve">
+    <value>Configurações de pesquisa</value>
+  </data>
+  <data name="window_settings_nav_pinned" xml:space="preserve">
+    <value>Fixado</value>
+  </data>
+  <data name="window_settings_pin" xml:space="preserve">
+    <value>Fixar no topo</value>
+  </data>
+  <data name="window_settings_unpin" xml:space="preserve">
+    <value>Desafixar</value>
+  </data>
+  <data name="window_settings_overview_pin_hint" xml:space="preserve">
+    <value>Marque as seções que você mais usa com a estrela na barra lateral. Elas aparecerão aqui.</value>
+  </data>
+  <data name="window_settings_search_sections" xml:space="preserve">
+    <value>Seções</value>
+  </data>
+  <data name="window_settings_search_settings" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="window_settings_search_no_results" xml:space="preserve">
+    <value>Nenhuma configuração corresponde a "{0}"</value>
+  </data>
 </root>

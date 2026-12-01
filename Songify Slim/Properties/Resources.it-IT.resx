@@ -3019,4 +3019,49 @@ Puoi comunque aprire Songify Premium in qualsiasi momento dalla schermata inizia
   <data name="window_settings_integration_reply_disabled_command" xml:space="preserve">
     <value>Rispondi in chat quando viene utilizzato un comando disabilitato</value>
   </data>
+  <data name="window_settings_spotify_proxy_title" xml:space="preserve">
+    <value>Proxy</value>
+  </data>
+  <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
+    <value>Instrada tutto il traffico Spotify (login, API Web, ricerca di link) attraverso un server proxy, ad esempio se Spotify segnala di non essere disponibile nel tuo paese. Formati supportati: host:porta, http://host:porta, socks5://host:porta. Le modifiche si applicano alla richiesta successiva.</value>
+  </data>
+  <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
+    <value>Utilizza un proxy per Spotify</value>
+  </data>
+  <data name="window_settings_spotify_proxy_address" xml:space="preserve">
+    <value>Indirizzo proxy</value>
+  </data>
+  <data name="window_settings_spotify_proxy_username" xml:space="preserve">
+    <value>Nome utente (facoltativo)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_password" xml:space="preserve">
+    <value>Password (facoltativa)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_test" xml:space="preserve">
+    <value>Verifica la connessione</value>
+  </data>
+  <data name="window_settings_search_placeholder" xml:space="preserve">
+    <value>Impostazioni di ricerca</value>
+  </data>
+  <data name="window_settings_nav_pinned" xml:space="preserve">
+    <value>Fissato</value>
+  </data>
+  <data name="window_settings_pin" xml:space="preserve">
+    <value>Fissa in alto</value>
+  </data>
+  <data name="window_settings_unpin" xml:space="preserve">
+    <value>Sblocca</value>
+  </data>
+  <data name="window_settings_overview_pin_hint" xml:space="preserve">
+    <value>Aggiungi ai preferiti le sezioni che usi più spesso contrassegnandole con la stella nella barra laterale. Verranno visualizzate qui.</value>
+  </data>
+  <data name="window_settings_search_sections" xml:space="preserve">
+    <value>Sezioni</value>
+  </data>
+  <data name="window_settings_search_settings" xml:space="preserve">
+    <value>Impostazioni</value>
+  </data>
+  <data name="window_settings_search_no_results" xml:space="preserve">
+    <value>Nessuna impostazione corrisponde a "{0}"</value>
+  </data>
 </root>

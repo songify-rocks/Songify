@@ -3445,4 +3445,28 @@ You can still open Songify Premium any time from Home or About.</value>
   <data name="window_settings_spotify_proxy_test" xml:space="preserve">
     <value>Test connection</value>
   </data>
+  <data name="window_settings_search_placeholder" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
+  <data name="window_settings_nav_pinned" xml:space="preserve">
+    <value>Pinned</value>
+  </data>
+  <data name="window_settings_pin" xml:space="preserve">
+    <value>Pin to top</value>
+  </data>
+  <data name="window_settings_unpin" xml:space="preserve">
+    <value>Unpin</value>
+  </data>
+  <data name="window_settings_overview_pin_hint" xml:space="preserve">
+    <value>Pin the sections you use most with the star in the sidebar. They'll show up here.</value>
+  </data>
+  <data name="window_settings_search_sections" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="window_settings_search_settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="window_settings_search_no_results" xml:space="preserve">
+    <value>No settings match "{0}"</value>
+  </data>
 </root>

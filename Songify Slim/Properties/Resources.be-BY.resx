@@ -3273,4 +3273,49 @@ gwyden - Hertz - karimawii
   <data name="window_settings_integration_reply_disabled_command" xml:space="preserve">
     <value>Адказваць у чаце, калі выкарыстоўваецца адключаная каманда</value>
   </data>
+  <data name="window_settings_spotify_proxy_title" xml:space="preserve">
+    <value>Праксі-сервер</value>
+  </data>
+  <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
+    <value>Накіроўваць увесь трафік Spotify (уваход, вэб-API, пошук спасылак) праз проксі-сервер, напрыклад, калі Spotify паведамляе, што ён недаступны ў вашай краіне. Падтрымліваюцца фарматы: host:port, http://host:port, socks5://host:port. Змены будуць ужытыя да наступнага запыту.</value>
+  </data>
+  <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
+    <value>Выкарыстоўваць проксі-сервер для Spotify</value>
+  </data>
+  <data name="window_settings_spotify_proxy_address" xml:space="preserve">
+    <value>Адрас праксі-сервера</value>
+  </data>
+  <data name="window_settings_spotify_proxy_username" xml:space="preserve">
+    <value>Імя карыстальніка (неабавязкова)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_password" xml:space="preserve">
+    <value>Пароль (неабавязкова)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_test" xml:space="preserve">
+    <value>Тэставае падключэнне</value>
+  </data>
+  <data name="window_settings_search_placeholder" xml:space="preserve">
+    <value>Налады пошуку</value>
+  </data>
+  <data name="window_settings_nav_pinned" xml:space="preserve">
+    <value>Замацавана</value>
+  </data>
+  <data name="window_settings_pin" xml:space="preserve">
+    <value>Замацаваць уверсе</value>
+  </data>
+  <data name="window_settings_unpin" xml:space="preserve">
+    <value>Адмацаваць</value>
+  </data>
+  <data name="window_settings_overview_pin_hint" xml:space="preserve">
+    <value>Замацуйце раздзелы, якімі вы карыстаецеся часцей за ўсё, з дапамогай зорачкі на бакавой панэлі. Яны будуць адлюстроўвацца тут.</value>
+  </data>
+  <data name="window_settings_search_sections" xml:space="preserve">
+    <value>Раздзелы</value>
+  </data>
+  <data name="window_settings_search_settings" xml:space="preserve">
+    <value>Налады</value>
+  </data>
+  <data name="window_settings_search_no_results" xml:space="preserve">
+    <value>Няма налад, якія адпавядаюць "{0}"</value>
+  </data>
 </root>

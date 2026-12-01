@@ -1142,6 +1142,28 @@ namespace Songify_Slim.Util.Configuration
             set => SetWidgetPromoDismissed(value);
         }
 
+        /// <summary>Pinned settings sections in pin order. Assign a new list to persist.</summary>
+        public static List<string> PinnedSettingsSections
+        {
+            get => [.. CurrentConfig.AppConfig.PinnedSettingsSections ??= []];
+            set
+            {
+                CurrentConfig.AppConfig.PinnedSettingsSections = value == null ? [] : [.. value.Distinct()];
+                ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+            }
+        }
+
+        /// <summary>Collapsed settings sidebar groups. Assign a new list to persist.</summary>
+        public static List<string> CollapsedSettingsGroups
+        {
+            get => [.. CurrentConfig.AppConfig.CollapsedSettingsGroups ??= []];
+            set
+            {
+                CurrentConfig.AppConfig.CollapsedSettingsGroups = value == null ? [] : [.. value.Distinct()];
+                ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+            }
+        }
+
         public static int SetupWizardVersion
         {
             get => GetSetupWizardVersion();
@@ -1657,6 +1679,8 @@ namespace Songify_Slim.Util.Configuration
                 SetupCompleted = GetSetupCompleted(),
                 SetupChecklistDismissed = GetSetupChecklistDismissed(),
                 WidgetPromoDismissed = GetWidgetPromoDismissed(),
+                PinnedSettingsSections = [.. CurrentConfig.AppConfig.PinnedSettingsSections ?? []],
+                CollapsedSettingsGroups = [.. CurrentConfig.AppConfig.CollapsedSettingsGroups ?? []],
                 SetupWizardVersion = GetSetupWizardVersion(),
                 UserBlacklist = GetUserBlacklist(),
                 UserLevelsCommand = GetUserLevelsCommand(),

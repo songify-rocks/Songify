@@ -3020,4 +3020,49 @@ Vous pouvez toujours accéder à Songify Premium à tout moment depuis l'accueil
   <data name="window_settings_integration_reply_disabled_command" xml:space="preserve">
     <value>Répondez dans le chat lorsqu'une commande désactivée est utilisée.</value>
   </data>
+  <data name="window_settings_spotify_proxy_title" xml:space="preserve">
+    <value>Procuration</value>
+  </data>
+  <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
+    <value>Faites transiter tout le trafic Spotify (connexion, API Web, recherches de liens) par un serveur proxy, par exemple si Spotify indique qu'il est indisponible dans votre pays. Formats pris en charge : hôte:port, http://hôte:port, socks5://hôte:port. Les modifications s'appliqueront à la prochaine requête.</value>
+  </data>
+  <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
+    <value>Utiliser un proxy pour Spotify</value>
+  </data>
+  <data name="window_settings_spotify_proxy_address" xml:space="preserve">
+    <value>Adresse proxy</value>
+  </data>
+  <data name="window_settings_spotify_proxy_username" xml:space="preserve">
+    <value>Nom d'utilisateur (facultatif)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_password" xml:space="preserve">
+    <value>Mot de passe (facultatif)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_test" xml:space="preserve">
+    <value>Test de connexion</value>
+  </data>
+  <data name="window_settings_search_placeholder" xml:space="preserve">
+    <value>Paramètres de recherche</value>
+  </data>
+  <data name="window_settings_nav_pinned" xml:space="preserve">
+    <value>Épinglé</value>
+  </data>
+  <data name="window_settings_pin" xml:space="preserve">
+    <value>Épingler en haut</value>
+  </data>
+  <data name="window_settings_unpin" xml:space="preserve">
+    <value>Détacher</value>
+  </data>
+  <data name="window_settings_overview_pin_hint" xml:space="preserve">
+    <value>Épinglez les sections que vous utilisez le plus souvent (celles avec l'étoile dans la barre latérale). Elles apparaîtront ici.</value>
+  </data>
+  <data name="window_settings_search_sections" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="window_settings_search_settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
+  <data name="window_settings_search_no_results" xml:space="preserve">
+    <value>Aucun paramètre ne correspond à "{0}"</value>
+  </data>
 </root>

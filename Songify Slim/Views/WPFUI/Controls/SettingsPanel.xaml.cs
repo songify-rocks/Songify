@@ -3833,6 +3833,40 @@ namespace Songify_Slim.Views.WPFUI.Controls
             }
         }
 
+        /// <summary>
+        /// Scrolls a control inside the selected tab into view and highlights its card. Nested tabs
+        /// (e.g. Rewards → Refund conditions) on the way are selected first.
+        /// </summary>
+        public async Task RevealElementAsync(FrameworkElement element)
+        {
+            if (element == null)
+                return;
+
+            for (DependencyObject node = element; node != null; node = LogicalTreeHelper.GetParent(node))
+            {
+                if (node is TabItem nested && !ReferenceEquals(nested.Parent, TabCtrl))
+                    nested.IsSelected = true;
+            }
+
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+            await Task.Delay(50);
+
+            element.UpdateLayout();
+            element.BringIntoView();
+
+            // TextBlocks have no border; highlight the surrounding card (or the element itself).
+            FrameworkElement highlight = element;
+            for (DependencyObject node = element; node != null; node = LogicalTreeHelper.GetParent(node))
+            {
+                if (node is not Wpf.Ui.Controls.Card card)
+                    continue;
+                highlight = card;
+                break;
+            }
+
+            HighlightElement(highlight);
+        }
+
         private async Task FocusNamedElementAsync(string elementName)
         {
             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);

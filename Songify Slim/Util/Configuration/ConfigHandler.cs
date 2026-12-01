@@ -1590,6 +1590,12 @@ namespace Songify_Slim.Util.Configuration
         /// <summary>True when the Home widget promo card was dismissed.</summary>
         public bool WidgetPromoDismissed { get; set; }
 
+        /// <summary>Settings section tags (System, Spotify, TwitchSongRequest, …) pinned to the top of Settings.</summary>
+        public List<string> PinnedSettingsSections { get; set; } = [];
+
+        /// <summary>Settings sidebar groups (General, Music, Twitch, Network, Other) the user collapsed.</summary>
+        public List<string> CollapsedSettingsGroups { get; set; } = [];
+
         /// <summary>Last completed guided-setup flow version. 0 = never shown.</summary>
         public int SetupWizardVersion { get; set; }
 

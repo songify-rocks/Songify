@@ -3073,4 +3073,49 @@ Je kunt Songify Premium nog steeds op elk moment openen via Home of Over.</value
   <data name="window_settings_integration_reply_disabled_command" xml:space="preserve">
     <value>Reageer in de chat wanneer een uitgeschakelde opdracht wordt gebruikt.</value>
   </data>
+  <data name="window_settings_spotify_proxy_title" xml:space="preserve">
+    <value>Volmacht</value>
+  </data>
+  <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
+    <value>Leid al het Spotify-verkeer (inloggen, Web API, linkopzoekingen) via een proxyserver, bijvoorbeeld als Spotify aangeeft dat de dienst niet beschikbaar is in uw land. Ondersteunde formaten: host:poort, http://host:poort, socks5://host:poort. Wijzigingen worden toegepast op het volgende verzoek.</value>
+  </data>
+  <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
+    <value>Gebruik een proxy voor Spotify</value>
+  </data>
+  <data name="window_settings_spotify_proxy_address" xml:space="preserve">
+    <value>Proxy-adres</value>
+  </data>
+  <data name="window_settings_spotify_proxy_username" xml:space="preserve">
+    <value>Gebruikersnaam (optioneel)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_password" xml:space="preserve">
+    <value>Wachtwoord (optioneel)</value>
+  </data>
+  <data name="window_settings_spotify_proxy_test" xml:space="preserve">
+    <value>Testverbinding</value>
+  </data>
+  <data name="window_settings_search_placeholder" xml:space="preserve">
+    <value>Zoekinstellingen</value>
+  </data>
+  <data name="window_settings_nav_pinned" xml:space="preserve">
+    <value>Vastgepind</value>
+  </data>
+  <data name="window_settings_pin" xml:space="preserve">
+    <value>Vastzetten bovenaan</value>
+  </data>
+  <data name="window_settings_unpin" xml:space="preserve">
+    <value>Losmaken</value>
+  </data>
+  <data name="window_settings_overview_pin_hint" xml:space="preserve">
+    <value>Markeer de secties die u het meest gebruikt met het sterretje in de zijbalk. Ze verschijnen dan hier.</value>
+  </data>
+  <data name="window_settings_search_sections" xml:space="preserve">
+    <value>Secties</value>
+  </data>
+  <data name="window_settings_search_settings" xml:space="preserve">
+    <value>Instellingen</value>
+  </data>
+  <data name="window_settings_search_no_results" xml:space="preserve">
+    <value>Geen instellingen komen overeen met "{0}"</value>
+  </data>
 </root>
