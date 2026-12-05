@@ -58,6 +58,9 @@ public partial class OverviewPage
 
         public string Requester { get; init; }
         public string CoverUrl { get; init; }
+
+        /// <summary>Identity used to detect the queue moving forward (for the slide animation).</summary>
+        public string Key { get; init; }
     }
 
     public OverviewPage()
@@ -371,8 +374,10 @@ public partial class OverviewPage
         TrackInfo current = GlobalObjects.CurrentSong;
         if (current != null)
         {
-            TxtNowPlaying.Text = string.IsNullOrEmpty(current.Title) ? "?" : current.Title;
-            TxtArtist.Text = current.Artists ?? "";
+            SetNowPlayingText(
+                string.IsNullOrEmpty(current.SongId) ? $"{current.Title}|{current.Artists}" : current.SongId,
+                string.IsNullOrEmpty(current.Title) ? "?" : current.Title,
+                current.Artists ?? "");
 
             // Album cover: null-safe (Albums can be null or empty; Image has Url)
             string coverUrl = null;
@@ -394,7 +399,7 @@ public partial class OverviewPage
                 {
                     try
                     {
-                        ImgCover.Source = new BitmapImage(new Uri(coverUrl));
+                        SetCoverWithCrossfade(new BitmapImage(new Uri(coverUrl)));
                         _lastCoverUrl = coverUrl;
                         ImgCover.Visibility = Visibility.Visible;
                         if (CoverPlaceholder != null) CoverPlaceholder.Visibility = Visibility.Collapsed;
@@ -416,9 +421,10 @@ public partial class OverviewPage
         }
         else
         {
-            TxtNowPlaying.Text = TryFindResource("window_overview_nothing_playing") as string
-                                 ?? "Nothing playing";
-            TxtArtist.Text = "";
+            SetNowPlayingText(
+                null,
+                TryFindResource("window_overview_nothing_playing") as string ?? "Nothing playing",
+                "");
             if (_canvasPlaying)
             {
                 ShowCanvasOverlay();
@@ -459,6 +465,7 @@ public partial class OverviewPage
 
         if (queue.Count == 0)
         {
+            CancelUpNextAnimation();
             UpNextList.ItemsSource = null;
             UpNextList.Visibility = Visibility.Collapsed;
             TxtUpNextEmpty.Visibility = Visibility.Visible;
@@ -483,13 +490,15 @@ public partial class OverviewPage
                 Title = string.IsNullOrWhiteSpace(t.Title) ? "?" : t.Title,
                 Subtitle = subtitle,
                 CoverUrl = t.Albumcover,
-                Requester = showRequester ? requester : ""
+                Requester = showRequester ? requester : "",
+                Key = $"{t.Trackid}|{t.Title}"
             });
         }
 
-        UpNextList.ItemsSource = items;
+        bool wasVisible = UpNextList.Visibility == Visibility.Visible;
         UpNextList.Visibility = Visibility.Visible;
         TxtUpNextEmpty.Visibility = Visibility.Collapsed;
+        ShowUpNextItems(items, animate: wasVisible);
     }
 
     private void UpdateProgressUi(TrackInfo current)

@@ -614,6 +614,7 @@ namespace Songify_Slim.Util.Songify
             {
                 bool syncMirror = false;
                 RequestObject playedRequest = null;
+                Task<Tuple<bool, string>> canvasTask = null;
                 if (GlobalObjects.CurrentSong == null || (GlobalObjects.CurrentSong.SongId != songInfo.SongId && songInfo.SongId != null) || (songInfo.SongId == null && !string.IsNullOrEmpty(songInfo.Title)) || forceUpdate)
                 {
                     if (GlobalObjects.CurrentSkipPoll != null && GlobalObjects.CurrentSkipPoll.IsActive)
@@ -651,12 +652,15 @@ namespace Songify_Slim.Util.Songify
                     _playbackPlaylist = await SpotifyApiHandler.GetPlaybackPlaylist();
                     songInfo.Playlist = _playbackPlaylist;
                     GlobalObjects.CurrentSong = songInfo;
-                    // Drop the previous canvas before local output. The new one is fetched
-                    // after Songify.txt is written, so a slow API cannot hold the file back.
+                    // Drop the previous canvas before local output. The new one is fetched in
+                    // the background so a slow API cannot hold Songify.txt back; the websocket
+                    // broadcast waits briefly for it (see CanvasBroadcastWait).
                     if (songIdChanged)
                     {
                         _canvasResponse = new Tuple<bool, string>(false, "");
                         GlobalObjects.Canvas = _canvasResponse;
+                        if (!string.IsNullOrEmpty(songInfo.SongId) && !MaintenanceStatusService.IsInMaintenance)
+                            canvasTask = FetchCanvasSafeAsync(songInfo.SongId);
                     }
 
                     playedRequest = current;
@@ -718,9 +722,18 @@ namespace Songify_Slim.Util.Songify
                     await GlobalObjects.CheckInLikedPlaylist(songInfo);
                 }
 
+                // Many widgets only read CanvasUrl when SongId changes, so the first broadcast
+                // for a new track must already carry it. Wait a short time for the fetch.
+                if (canvasTask != null &&
+                    await Task.WhenAny(canvasTask, Task.Delay(CanvasBroadcastWait)) == canvasTask)
+                {
+                    _canvasResponse = canvasTask.Result;
+                    GlobalObjects.Canvas = _canvasResponse;
+                }
+
                 await UpdateWebServerResponse(songInfo);
                 if (syncMirror)
-                    await SyncSpotifyMirrorAsync(songInfo, playedRequest);
+                    await SyncSpotifyMirrorAsync(songInfo, playedRequest, canvasTask);
             }
             catch (Exception e)
             {
@@ -732,7 +745,8 @@ namespace Songify_Slim.Util.Songify
         /// Canvas, played-state, and server-queue cleanup. Runs after local files and the
         /// websocket broadcast. Skipped entirely while maintenance mode is on.
         /// </summary>
-        private static async Task SyncSpotifyMirrorAsync(TrackInfo songInfo, RequestObject playedRequest)
+        private static async Task SyncSpotifyMirrorAsync(TrackInfo songInfo, RequestObject playedRequest,
+            Task<Tuple<bool, string>> canvasTask = null)
         {
             if (songInfo == null || MaintenanceStatusService.IsInMaintenance)
                 return;
@@ -742,7 +756,9 @@ namespace Songify_Slim.Util.Songify
                 if (string.IsNullOrEmpty(songInfo.SongId))
                     return;
 
-                _canvasResponse = await CanvasService.GetCanvasAsync(songInfo.SongId);
+                _canvasResponse = canvasTask != null
+                    ? await canvasTask
+                    : await CanvasService.GetCanvasAsync(songInfo.SongId);
                 GlobalObjects.Canvas = _canvasResponse ?? new Tuple<bool, string>(false, "");
                 if (Settings.DownloadCanvas && _canvasResponse is { Item1: true })
                 {
@@ -1475,6 +1491,23 @@ namespace Songify_Slim.Util.Songify
             }
 
             await UpdateWebServerResponse(track);
+        }
+
+        /// <summary>How long the first websocket broadcast of a new track waits for its canvas URL.</summary>
+        private static readonly TimeSpan CanvasBroadcastWait = TimeSpan.FromSeconds(2);
+
+        private static async Task<Tuple<bool, string>> FetchCanvasSafeAsync(string songId)
+        {
+            try
+            {
+                return await CanvasService.GetCanvasAsync(songId).ConfigureAwait(false)
+                       ?? new Tuple<bool, string>(false, "");
+            }
+            catch (Exception e)
+            {
+                Logger.LogExc(e);
+                return new Tuple<bool, string>(false, "");
+            }
         }
 
         private static async Task UpdateWebServerResponse(TrackInfo track)

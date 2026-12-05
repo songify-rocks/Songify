@@ -280,6 +280,17 @@
                                     TextAlignment="Center" />
                             </Grid>
                         </ui:Card>
+                        <!--  Previous cover, shown underneath while the new one fades in  -->
+                        <ui:Image
+                            x:Name="ImgCoverPrevious"
+                            Width="120"
+                            Height="120"
+                            MaxWidth="120"
+                            MaxHeight="120"
+                            CornerRadius="12"
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            Stretch="UniformToFill"
+                            Visibility="Collapsed" />
                         <ui:Image
                             x:Name="ImgCover"
                             Width="120"
