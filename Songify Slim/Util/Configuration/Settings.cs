@@ -1136,6 +1136,12 @@ namespace Songify_Slim.Util.Configuration
             set => SetSetupChecklistDismissed(value);
         }
 
+        public static bool WidgetSetupDone
+        {
+            get => GetWidgetSetupDone();
+            set => SetWidgetSetupDone(value);
+        }
+
         public static bool WidgetPromoDismissed
         {
             get => GetWidgetPromoDismissed();
@@ -1674,6 +1680,8 @@ namespace Songify_Slim.Util.Configuration
                 UnlimitedSrUserlevelsReward = GetUnlimitedSrUserlevelsReward(),
                 UpdateRequired = GetUpdateRequired(),
                 Upload = GetUpload(),
+                UploadOptOutMigrated = CurrentConfig.AppConfig.UploadOptOutMigrated,
+                WidgetSetupDone = GetWidgetSetupDone(),
                 UseDefaultBrowser = GetUseDefaultBrowser(),
                 UseOwnApp = GetUseOwnApp(),
                 SetupCompleted = GetSetupCompleted(),
@@ -1803,6 +1811,8 @@ namespace Songify_Slim.Util.Configuration
             string existingApiKey = SongifyApiKey;
             string existingWebServerPassword = WebServerPassword;
             string existingYoutubeApiKey = YoutubeApiKey;
+
+            ConfigHandler.MigrateUploadOptOut(config.AppConfig, Upload);
 
             // Overwrite the config
             CurrentConfig.AppConfig = config.AppConfig;
@@ -2628,6 +2638,17 @@ namespace Songify_Slim.Util.Configuration
         private static bool GetSetupChecklistDismissed()
         {
             return CurrentConfig.AppConfig.SetupChecklistDismissed;
+        }
+
+        private static bool GetWidgetSetupDone()
+        {
+            return CurrentConfig.AppConfig.WidgetSetupDone;
+        }
+
+        private static void SetWidgetSetupDone(bool value)
+        {
+            CurrentConfig.AppConfig.WidgetSetupDone = value;
+            ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
         }
 
         private static bool GetWidgetPromoDismissed()

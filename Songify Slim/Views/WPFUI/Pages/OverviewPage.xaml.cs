@@ -12,6 +12,7 @@ using Songify_Slim.Models;
 using Songify_Slim.Models.Spotify;
 using Songify_Slim.Util.Configuration;
 using Songify_Slim.Util.General;
+using Songify_Slim.Util.Spotify;
 using Songify_Slim.Util.Songify;
 using Songify_Slim.Util.UI;
 using Songify_Slim.Views.WPFUI;
@@ -58,6 +59,7 @@ public partial class OverviewPage
 
         public string Requester { get; init; }
         public string CoverUrl { get; init; }
+        public string SpotifyUrl { get; init; }
 
         /// <summary>Identity used to detect the queue moving forward (for the slide animation).</summary>
         public string Key { get; init; }
@@ -372,6 +374,11 @@ public partial class OverviewPage
         UpdateFetchPausedBanner();
 
         TrackInfo current = GlobalObjects.CurrentSong;
+        SpotifyLink.SetUrl(GrdCover, current?.Url);
+        SpotifyLink.SetUrl(TxtNowPlaying, current?.Url);
+        SpotifyLink.SetUrl(TxtArtist, current?.Url);
+        NowPlayingAttribution.Url = current?.Url;
+
         if (current != null)
         {
             SetNowPlayingText(
@@ -490,6 +497,7 @@ public partial class OverviewPage
                 Title = string.IsNullOrWhiteSpace(t.Title) ? "?" : t.Title,
                 Subtitle = subtitle,
                 CoverUrl = t.Albumcover,
+                SpotifyUrl = SpotifyLink.For(t),
                 Requester = showRequester ? requester : "",
                 Key = $"{t.Trackid}|{t.Title}"
             });

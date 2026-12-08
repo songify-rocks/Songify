@@ -273,7 +273,7 @@ public partial class WindowSetupWizard
             GuidedSetup.IsOutputReady());
         AddStatusRow(
             Loc("setup_checklist_widget", "Set up a stream widget"),
-            Settings.Upload);
+            Settings.WidgetSetupDone);
     }
 
     private void AddStatusRow(string label, bool done)
@@ -615,7 +615,7 @@ public partial class WindowSetupWizard
     {
         _widgetReady = false;
         if (ChkUseWidget != null)
-            ChkUseWidget.IsChecked = Settings.Upload;
+            ChkUseWidget.IsChecked = Settings.WidgetSetupDone && Settings.Upload;
         if (NudWidgetPort != null)
             NudWidgetPort.Value = Settings.WebServerPort;
         _widgetReady = true;
@@ -662,7 +662,7 @@ public partial class WindowSetupWizard
 
     private void BtnWidgetLocal_OnClick(object sender, RoutedEventArgs e)
     {
-        GuidedSetup.EnableWidgetUpload();
+        GuidedSetup.MarkWidgetSetupDone();
         GuidedSetup.EnsureWebServerRunning();
         AppActions.OpenWebServerUrl();
     }

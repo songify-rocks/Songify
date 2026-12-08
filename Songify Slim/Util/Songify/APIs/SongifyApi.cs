@@ -22,9 +22,12 @@ namespace Songify_Slim.Util.Songify.APIs
 
         public static Task<string> GetQueueRawAsync() => ApiClient.Get("queue", Settings.Uuid);
 
-        public static Task<string> PostQueueAsync(string body) => ApiClient.Post("queue", body);
+        /// <summary>Returns an empty string when uploads are off, so callers keep the request locally.</summary>
+        public static Task<string> PostQueueAsync(string body) =>
+            Settings.Upload ? ApiClient.Post("queue", body) : Task.FromResult("");
 
-        public static Task PatchQueueAsync(string body) => ApiClient.Patch("queue", body);
+        public static Task PatchQueueAsync(string body) =>
+            Settings.Upload ? ApiClient.Patch("queue", body) : Task.CompletedTask;
 
         public static Task PatchQueueItemAsync(int queueId)
         {

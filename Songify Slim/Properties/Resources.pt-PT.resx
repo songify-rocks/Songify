@@ -3023,7 +3023,7 @@ Você ainda pode acessar o Songify Premium a qualquer momento na página inicial
     <value>Proxy</value>
   </data>
   <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
-    <value>Encaminhe todo o tráfego do Spotify (login, API Web, buscas de links) por meio de um servidor proxy, por exemplo, se o Spotify informar que o serviço não está disponível em seu país. Formatos suportados: host:porta, http://host:porta, socks5://host:porta. As alterações serão aplicadas à próxima requisição.</value>
+    <value>Encaminhe todo o tráfego do Spotify (login, API Web, buscas de links) por meio de um servidor proxy, por exemplo, se a rede da sua empresa ou escola o exigir. Formatos suportados: host:porta, http://host:porta, socks5://host:porta. As alterações serão aplicadas à próxima requisição.</value>
   </data>
   <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
     <value>Use um proxy para o Spotify</value>

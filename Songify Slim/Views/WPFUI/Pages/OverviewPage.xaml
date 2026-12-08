@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:util="clr-namespace:Songify_Slim.Util"
+    xmlns:controls="clr-namespace:Songify_Slim.Views.WPFUI.Controls"
     Title="{DynamicResource nav_home}"
     ScrollViewer.CanContentScroll="False"
     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -254,6 +255,7 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Grid
+                        x:Name="GrdCover"
                         Width="120"
                         Height="120"
                         Margin="0,0,12,0">
@@ -287,7 +289,7 @@
                             Height="120"
                             MaxWidth="120"
                             MaxHeight="120"
-                            CornerRadius="12"
+                            CornerRadius="8"
                             RenderOptions.BitmapScalingMode="HighQuality"
                             Stretch="UniformToFill"
                             Visibility="Collapsed" />
@@ -297,7 +299,7 @@
                             Height="120"
                             MaxWidth="120"
                             MaxHeight="120"
-                            CornerRadius="12"
+                            CornerRadius="8"
                             RenderOptions.BitmapScalingMode="HighQuality"
                             Stretch="UniformToFill"
                             Visibility="Collapsed" />
@@ -348,7 +350,13 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
+                            <controls:SpotifyAttribution
+                                x:Name="NowPlayingAttribution"
+                                Grid.Column="3"
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center" />
                             <TextBlock
                                 x:Name="TxtElapsed"
                                 VerticalAlignment="Center"
@@ -453,39 +461,47 @@
                                             Text="{Binding Subtitle}"
                                             TextTrimming="CharacterEllipsis"
                                             TextWrapping="NoWrap" />
-                                        <Border
-                                            Margin="0,6,0,0"
-                                            Padding="8,3"
-                                            VerticalAlignment="Center"
-                                            Background="{StaticResource BadgeSongRequest}"
-                                            CornerRadius="10">
-                                            <Border.Style>
-                                                <Style TargetType="Border">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Requester}" Value="{x:Null}">
-                                                            <Setter Property="Visibility" Value="Collapsed" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Requester}" Value="">
-                                                            <Setter Property="Visibility" Value="Collapsed" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Border.Style>
-                                            <StackPanel Orientation="Horizontal">
-                                                <ui:SymbolIcon
-                                                    Margin="0,0,6,0"
-                                                    Filled="True"
-                                                    Foreground="White"
-                                                    Symbol="Person28" />
-                                                <TextBlock
-                                                    FontSize="11"
-                                                    FontWeight="SemiBold"
-                                                    Foreground="White"
-                                                    Text="{Binding Requester}"
-                                                    TextWrapping="NoWrap" />
-                                            </StackPanel>
-                                        </Border>
+                                        <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                            <controls:SpotifyAttribution
+                                                Margin="0,0,10,0"
+                                                VerticalAlignment="Center"
+                                                Url="{Binding SpotifyUrl}" />
+                                            <Border
+                                                Margin="0"
+                                                Padding="8,3"
+                                                VerticalAlignment="Center"
+                                                Background="{StaticResource BadgeSongRequest}"
+                                                CornerRadius="10">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Requester}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Requester}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <ui:SymbolIcon
+                                                        Margin="0,0,6,0"
+                                                        Filled="True"
+                                                        Foreground="White"
+                                                        Symbol="Person28" />
+                                                    <TextBlock
+                                                        MaxWidth="90"
+                                                        FontSize="11"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="White"
+                                                        Text="{Binding Requester}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        TextWrapping="NoWrap" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
                                     </StackPanel>
                                 </StackPanel>
                             </DataTemplate>

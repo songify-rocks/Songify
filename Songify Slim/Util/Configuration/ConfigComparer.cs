@@ -63,6 +63,7 @@ namespace Songify_Slim.Util.Configuration
             "AppConfig.ArtistBlacklist",
             "AppConfig.BypassSpotifyFetchGate",
             "AppConfig.SpotifyLiveGateMigrated",
+            "AppConfig.UploadOptOutMigrated",
             "SpotifyCredentials",
             "TwitchCredentials"
         ];

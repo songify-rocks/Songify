@@ -3074,10 +3074,10 @@ Je kunt Songify Premium nog steeds op elk moment openen via Home of Over.</value
     <value>Reageer in de chat wanneer een uitgeschakelde opdracht wordt gebruikt.</value>
   </data>
   <data name="window_settings_spotify_proxy_title" xml:space="preserve">
-    <value>Volmacht</value>
+    <value>Proxy</value>
   </data>
   <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
-    <value>Leid al het Spotify-verkeer (inloggen, Web API, linkopzoekingen) via een proxyserver, bijvoorbeeld als Spotify aangeeft dat de dienst niet beschikbaar is in uw land. Ondersteunde formaten: host:poort, http://host:poort, socks5://host:poort. Wijzigingen worden toegepast op het volgende verzoek.</value>
+    <value>Leid al het Spotify-verkeer (inloggen, Web API, linkopzoekingen) via een proxyserver, bijvoorbeeld als het netwerk van uw bedrijf of school dit vereist. Ondersteunde formaten: host:poort, http://host:poort, socks5://host:poort. Wijzigingen worden toegepast op het volgende verzoek.</value>
   </data>
   <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
     <value>Gebruik een proxy voor Spotify</value>

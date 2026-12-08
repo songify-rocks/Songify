@@ -159,6 +159,9 @@ namespace Songify_Slim.Util.Songify
 
         public static async Task CleanupServerQueueAsync()
         {
+            if (!Settings.Upload)
+                return;
+
             string result = await SongifyApi.GetQueueRawAsync().ConfigureAwait(false);
 
             if (string.IsNullOrEmpty(result))

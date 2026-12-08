@@ -3277,7 +3277,7 @@ gwyden - Hertz - karimawii
     <value>Праксі-сервер</value>
   </data>
   <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
-    <value>Накіроўваць увесь трафік Spotify (уваход, вэб-API, пошук спасылак) праз проксі-сервер, напрыклад, калі Spotify паведамляе, што ён недаступны ў вашай краіне. Падтрымліваюцца фарматы: host:port, http://host:port, socks5://host:port. Змены будуць ужытыя да наступнага запыту.</value>
+    <value>Накіроўваць увесь трафік Spotify (уваход, вэб-API, пошук спасылак) праз проксі-сервер, напрыклад, калі гэтага патрабуе сетка вашай кампаніі або школы. Падтрымліваюцца фарматы: host:port, http://host:port, socks5://host:port. Змены будуць ужытыя да наступнага запыту.</value>
   </data>
   <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
     <value>Выкарыстоўваць проксі-сервер для Spotify</value>

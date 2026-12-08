@@ -19,6 +19,7 @@
             <!--  Seeded opaque surfaces; ThemeHandler refreshes these after theme apply.  -->
             <SolidColorBrush x:Key="SongifyOpaqueSurfaceBrush" Color="#FF202020" />
             <SolidColorBrush x:Key="SongifyOpaqueSecondaryBrush" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="SongifySpotifyMarkBrush" Color="White" />
             <DataTemplate x:Key="PlayerComboGroupHeader">
                 <TextBlock
                     Margin="8,8,8,2"

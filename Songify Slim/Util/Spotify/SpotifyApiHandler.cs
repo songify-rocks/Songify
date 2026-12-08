@@ -5,6 +5,7 @@ using MessageDialogStyle = Songify_Slim.Util.General.AppDialogStyle;
 using MetroDialogSettings = Songify_Slim.Util.General.AppDialogSettings;
 using Songify_Slim.Models.Spotify;
 using Songify_Slim.Util.Configuration;
+using Songify_Slim.Util.Songify;
 using Songify_Slim.Util.General;
 using SpotifyAPI.Web;
 using SpotifyAPI.Web.Auth;
@@ -55,6 +56,10 @@ namespace Songify_Slim.Util.Spotify
         private static string _state;
         private static string _codeVerifier;
 
+        // Raised on relink and disconnect, so a token or profile request that is still running
+        // can't save the old account again.
+        private static int _authGeneration;
+
         private static CancellationTokenSource _pkceLoginWatchdogCts;
         private static volatile bool _pkceLoginPending;
 
@@ -72,6 +77,8 @@ namespace Songify_Slim.Util.Spotify
 
         public static void ResetSpotifyAuthState()
         {
+            Interlocked.Increment(ref _authGeneration);
+
             Settings.SpotifyAccessToken = "";
             Settings.SpotifyRefreshToken = "";
             Settings.SpotifyTokenExpiresAt = 0;
@@ -631,6 +638,7 @@ namespace Songify_Slim.Util.Spotify
             if (string.IsNullOrWhiteSpace(Settings.SpotifyRefreshToken))
                 throw new InvalidOperationException("No Spotify refresh token available.");
 
+            int generation = Volatile.Read(ref _authGeneration);
             OAuthClient oauth = SpotifyProxy.CreateOAuthClient();
 
             Logger.Info(LogSource.Spotify, "Requesting refreshed PKCE token");
@@ -641,6 +649,10 @@ namespace Songify_Slim.Util.Spotify
                 refreshResponse =
                     await oauth.RequestToken(new PKCETokenRefreshRequest(Settings.ClientId,
                         Settings.SpotifyRefreshToken));
+            }
+            catch (Exception) when (generation != Volatile.Read(ref _authGeneration))
+            {
+                return;
             }
             catch (APIException ex)
             {
@@ -670,6 +682,12 @@ namespace Songify_Slim.Util.Spotify
             if (string.IsNullOrWhiteSpace(refreshResponse.AccessToken))
                 throw new Exception("Spotify returned an empty access token during refresh.");
 
+            if (generation != Volatile.Read(ref _authGeneration))
+            {
+                Logger.Info(LogSource.Spotify, "Discarding refreshed tokens: the account was disconnected or relinked.");
+                return;
+            }
+
             Settings.SpotifyAccessToken = refreshResponse.AccessToken;
 
             if (!string.IsNullOrWhiteSpace(refreshResponse.RefreshToken))
@@ -679,7 +697,7 @@ namespace Songify_Slim.Util.Spotify
                 .AddSeconds(refreshResponse.ExpiresIn)
                 .ToUnixTimeMilliseconds();
 
-            await ApplyAuthenticatedStateAsync(refreshResponse);
+            await ApplyAuthenticatedStateAsync(refreshResponse, generation);
         }
 
         private static async Task OnAuthorizationCodeReceived(object sender, AuthorizationCodeResponse response)
@@ -697,6 +715,7 @@ namespace Songify_Slim.Util.Spotify
                 if (!string.Equals(response.State, _state, StringComparison.Ordinal))
                     throw new Exception("Spotify OAuth state mismatch.");
 
+                int generation = Volatile.Read(ref _authGeneration);
                 OAuthClient oauth = SpotifyProxy.CreateOAuthClient();
 
                 Logger.Debug(LogSource.Spotify, "Sending PKCE token request");
@@ -731,13 +750,19 @@ namespace Songify_Slim.Util.Spotify
 
                 CancelPkceLoginWatchdog();
 
+                if (generation != Volatile.Read(ref _authGeneration))
+                {
+                    Logger.Info(LogSource.Spotify, "Discarding the Spotify login: it was cancelled or restarted.");
+                    return;
+                }
+
                 Settings.SpotifyAccessToken = tokenResponse.AccessToken;
                 Settings.SpotifyRefreshToken = tokenResponse.RefreshToken;
                 Settings.SpotifyTokenExpiresAt = DateTimeOffset.UtcNow
                     .AddSeconds(tokenResponse.ExpiresIn)
                     .ToUnixTimeMilliseconds();
 
-                await ApplyAuthenticatedStateAsync(tokenResponse);
+                await ApplyAuthenticatedStateAsync(tokenResponse, generation);
 
                 Logger.Info(LogSource.Spotify, "Spotify authentication completed successfully.");
             }
@@ -779,7 +804,7 @@ namespace Songify_Slim.Util.Spotify
             }
         }
 
-        private static async Task ApplyAuthenticatedStateAsync(PKCETokenResponse tokenResponse)
+        private static async Task ApplyAuthenticatedStateAsync(PKCETokenResponse tokenResponse, int generation)
         {
             // Token exchange can finish after the user switched away from Spotify
             // (or from an explicit Link click while another player is selected).
@@ -819,13 +844,17 @@ namespace Songify_Slim.Util.Spotify
             {
                 try
                 {
-                    GlobalObjects.SpotifyProfile = await GetUser();
+                    PrivateUser profile = await GetUser();
+                    if (generation != Volatile.Read(ref _authGeneration))
+                        return;
+
+                    GlobalObjects.SpotifyProfile = profile;
                     Settings.SpotifyProfile = GlobalObjects.SpotifyProfile;
 
                     Logger.Info(LogSource.Spotify, $"Connected Account: {GlobalObjects.SpotifyProfile.DisplayName}");
-                    Logger.Info(LogSource.Spotify, $"Account Type: {GlobalObjects.SpotifyProfile.Product}");
+                    Logger.Info(LogSource.Spotify, $"Account Type: {(string.IsNullOrWhiteSpace(GlobalObjects.SpotifyProfile.Product) ? "not reported by Spotify" : GlobalObjects.SpotifyProfile.Product)}");
 
-                    if (GlobalObjects.SpotifyProfile.Product != "premium")
+                    if (GetAccountState() == SpotifyIndicatorState.Free)
                     {
                         if (!Settings.HideSpotifyPremiumWarning)
                             await ShowPremiumRequiredDialogAsync();
@@ -843,26 +872,56 @@ namespace Songify_Slim.Util.Spotify
             }, DispatcherPriority.Normal);
         }
 
-        public static void LogoutSpotify()
+        /// <summary>
+        /// Unlinks the Spotify account and deletes what Songify stored about it: login, profile, playlists,
+        /// device, backups of those, and (while Spotify is the selected player) the current song and queue,
+        /// locally and on the Songify server. The Client ID and proxy settings stay. Call from the UI thread.
+        /// </summary>
+        public static async Task DisconnectAsync()
         {
+            // The login first: everything after this is cleanup and must not keep the account linked.
+            ResetSpotifyAuthState();
+            _state = null;
+            CancelPkceLoginWatchdog();
+
+            Settings.CurrentConfig.SpotifyCredentials.ClearAccountData();
+            ConfigHandler.WriteConfig(ConfigTypes.SpotifyCredentials, Settings.CurrentConfig.SpotifyCredentials);
+            Settings.SpotifyPlaylistId = new PlaylistSnapshot();
+            Settings.SpotifySongLimitPlaylist = "";
+            ConfigHandler.RemoveSpotifyAccountFromBackups();
+
+            _cachedPlaylistId = null;
+            _cachedPlaylistInfo = null;
+            _cachedPlaylistFetchedAt = DateTime.MinValue;
+            GlobalObjects.LikedPlaylistTracks = [];
+
+            // Also clears Spotify API banners, which no longer apply.
+            ReleaseInactivePlayerSession();
+            Logger.Info(LogSource.Spotify, "Spotify account disconnected.");
+
+            if (!IsSelectedPlayer)
+                return;
+
+            GlobalObjects.CurrentSong = null;
+            GlobalObjects.ReqList.Clear();
+            GlobalObjects.SkipList.Clear();
+            GlobalObjects.QueueTracks.Clear();
+
             try
             {
-                Settings.SpotifyAccessToken = null;
-                Settings.SpotifyRefreshToken = null;
-                Settings.SpotifyTokenExpiresAt = 0;
-                Settings.SpotifyProfile = null;
-                GlobalObjects.SpotifyProfile = null;
-                Client = null;
-
-                if (AuthTimer.Enabled)
-                    AuthTimer.Stop();
-
-                RefreshShellSpotifyIndicator();
+                string root = GlobalObjects.RootDirectory;
+                IoManager.WriteOutput(System.IO.Path.Combine(root, "Songify.txt"), "");
+                if (Settings.SplitOutput)
+                    IoManager.WriteSplitOutput("", "", "");
+                IoManager.DownloadCanvas(null, System.IO.Path.Combine(root, "canvas.mp4"));
+                await IoManager.DownloadCover(null, System.IO.Path.Combine(root, "cover.png"));
             }
             catch (Exception ex)
             {
-                Logger.LogExc(ex);
+                Logger.Error(LogSource.Spotify, "Could not clear the song output files.", ex);
             }
+
+            await SongifyService.ClearUploadedDataAsync();
         }
 
         /// <summary>Push Spotify connection/premium state to the WPF-UI shell status bar.</summary>
@@ -874,10 +933,22 @@ namespace Songify_Slim.Util.Spotify
                 return;
             }
 
+            AppShellBridge.Current?.SetSpotifyState(GetAccountState());
+        }
+
+        /// <summary>
+        /// Account state for a connected client. Spotify removed "product" from GET /me (February 2026 API
+        /// changes), so a missing value means the plan is unknown, not that the account is Free.
+        /// </summary>
+        public static SpotifyIndicatorState GetAccountState()
+        {
             string product = Settings.SpotifyProfile?.Product ?? GlobalObjects.SpotifyProfile?.Product;
-            bool premium = string.Equals(product, "premium", StringComparison.OrdinalIgnoreCase);
-            AppShellBridge.Current?.SetSpotifyState(
-                premium ? SpotifyIndicatorState.Premium : SpotifyIndicatorState.Free);
+            if (string.IsNullOrWhiteSpace(product))
+                return SpotifyIndicatorState.Connected;
+
+            return string.Equals(product, "premium", StringComparison.OrdinalIgnoreCase)
+                ? SpotifyIndicatorState.Premium
+                : SpotifyIndicatorState.Free;
         }
 
         public static async Task ShowPremiumRequiredDialogAsync()
@@ -1954,12 +2025,11 @@ namespace Songify_Slim.Util.Spotify
                     if (info == null)
                     {
                         SpotifyOEmbedResponse o = await OEmbedClient.GetAsync(playlistUrl).ConfigureAwait(false);
-                        (string Name, string Owner)? embed = await SpotifyEmbedNextData.TryGetPlaylistNameAndOwnerAsync(playlistId);
                         info = new PlaylistInfo
                         {
                             Id = playlistId,
-                            Name = embed?.Name ?? o?.Title ?? "unknown",
-                            Owner = embed?.Owner ?? "unknown",
+                            Name = o?.Title ?? "unknown",
+                            Owner = "unknown",
                             Url = $"https://open.spotify.com/playlist/{playlistId}",
                             Image = o?.ThumbnailUrl
                         };

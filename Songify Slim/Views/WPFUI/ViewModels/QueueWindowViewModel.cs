@@ -39,6 +39,9 @@ public sealed class NowPlayingDisplay
     public string Requester { get; set; }
     public bool HasRequester => !string.IsNullOrWhiteSpace(Requester);
     public string Albumcover { get; set; }
+
+    /// <summary>Null unless the track is from Spotify.</summary>
+    public string SpotifyUrl { get; set; }
     public ImageSource AlbumcoverImageSource { get; set; }
 }
 
@@ -435,6 +438,7 @@ public sealed class QueueWindowViewModel : INotifyPropertyChanged
                 Artist = fromQueue.Artist ?? "",
                 Albumcover = coverUrl,
                 Requester = DisplayRequester(fromQueue.Requester),
+                SpotifyUrl = SpotifyLink.For(fromQueue),
                 AlbumcoverImageSource = UrlToImageSourceConverter.FromUrl(coverUrl)
             };
             return;
@@ -451,6 +455,7 @@ public sealed class QueueWindowViewModel : INotifyPropertyChanged
                 Artist = song.Artists ?? "",
                 Albumcover = coverUrl,
                 Requester = "",
+                SpotifyUrl = SpotifyLink.IsValid(song.Url) ? song.Url : null,
                 AlbumcoverImageSource = UrlToImageSourceConverter.FromUrl(coverUrl)
             };
             return;

@@ -3428,7 +3428,7 @@ You can still open Songify Premium any time from Home or About.</value>
     <value>Proxy</value>
   </data>
   <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
-    <value>Route all Spotify traffic (login, Web API, link lookups) through a proxy server, for example if Spotify reports that it is unavailable in your country. Supported formats: host:port, http://host:port, socks5://host:port. Changes apply to the next request.</value>
+    <value>Route all Spotify traffic (login, Web API, link lookups) through a proxy server, for example if your company or school network requires one. Supported formats: host:port, http://host:port, socks5://host:port. Changes apply to the next request.</value>
   </data>
   <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
     <value>Use proxy for Spotify</value>
@@ -3468,5 +3468,52 @@ You can still open Songify Premium any time from Home or About.</value>
   </data>
   <data name="window_settings_search_no_results" xml:space="preserve">
     <value>No settings match "{0}"</value>
+  </data>
+  <data name="window_settings_output_upload_hint" xml:space="preserve">
+    <value>Sends the current song and the request queue to the Songify server. Needed for widgets, the song URL above and online stats. When you turn this off, Songify clears the current song and the open queue on the server. Song requests keep working.</value>
+    <comment>Hint below the "Upload song info" toggle in Settings &gt; Output</comment>
+  </data>
+  <data name="window_settings_spotify_not_linked" xml:space="preserve">
+    <value>Not linked</value>
+    <comment>Shown in the Spotify account card when no account is linked</comment>
+  </data>
+  <data name="window_settings_spotify_disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+    <comment>Button that unlinks the Spotify account</comment>
+  </data>
+  <data name="window_settings_spotify_manage_access" xml:space="preserve">
+    <value>Manage app access</value>
+    <comment>Link to the Spotify page where users remove an app's access</comment>
+  </data>
+  <data name="window_settings_spotify_disconnect_title" xml:space="preserve">
+    <value>Disconnect Spotify?</value>
+  </data>
+  <data name="window_settings_spotify_disconnect_body" xml:space="preserve">
+    <value>Songify deletes your saved Spotify login, profile and playlists, also from its own backups, and clears the current song and queue. Song requests through Spotify stop working until you link an account again.</value>
+  </data>
+  <data name="window_settings_spotify_disconnected_title" xml:space="preserve">
+    <value>Spotify disconnected</value>
+  </data>
+  <data name="window_settings_spotify_disconnected_body" xml:space="preserve">
+    <value>To also remove Songify's access on Spotify's side, use "Manage app access" below your account.
+
+Do you want to delete your local song history too? This removes the songs of all players and can't be undone.</value>
+    <comment>"Manage app access" is window_settings_spotify_manage_access</comment>
+  </data>
+  <data name="window_settings_spotify_history_delete" xml:space="preserve">
+    <value>Delete history</value>
+  </data>
+  <data name="window_settings_spotify_history_keep" xml:space="preserve">
+    <value>Keep history</value>
+  </data>
+  <data name="widget_upload_off_title" xml:space="preserve">
+    <value>Song upload is off</value>
+  </data>
+  <data name="widget_upload_off_body" xml:space="preserve">
+    <value>Widgets from songify.rocks only work while Songify uploads the current song. Turn the upload on?</value>
+  </data>
+  <data name="spotify_open" xml:space="preserve">
+    <value>Open Spotify</value>
+    <comment>Link text prescribed by Spotify's design guidelines. Keep the name Spotify.</comment>
   </data>
 </root>

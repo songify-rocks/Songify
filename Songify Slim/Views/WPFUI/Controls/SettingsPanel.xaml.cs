@@ -621,6 +621,16 @@ namespace Songify_Slim.Views.WPFUI.Controls
 
         private async Task LoadSpotifySectionAsync()
         {
+            bool hasAccount = AccountLinking.HasSpotifyAccountData();
+            BtnSpotifyDisconnect.Visibility = hasAccount ? Visibility.Visible : Visibility.Collapsed;
+            if (!hasAccount)
+            {
+                LblSpotifyAcc.Content = Loc("window_settings_spotify_not_linked", "Not linked");
+                ImgSpotifyProfile.ImageSource = null;
+                CbSpotifyPlaylist.Items.Clear();
+                return;
+            }
+
             if (SpotifyApiHandler.Client == null)
                 return;
 
@@ -1019,6 +1029,54 @@ namespace Songify_Slim.Views.WPFUI.Controls
                 await SetControls();
         }
 
+        private async void BtnSpotifyDisconnect_Click(object sender, RoutedEventArgs e)
+        {
+            AppDialogSettings yesNo = new()
+            {
+                PrimaryButtonText = Loc("window_settings_spotify_disconnect", "Disconnect"),
+                SecondaryButtonText = Loc("common_cancel", "Cancel")
+            };
+            AppDialogResult confirm = await ShowMsgAsync(
+                Loc("window_settings_spotify_disconnect_title", "Disconnect Spotify?"),
+                Loc("window_settings_spotify_disconnect_body",
+                    "Songify deletes your saved Spotify login, profile and playlists, also from its own backups, and clears the current song and queue. Song requests through Spotify stop working until you link an account again."),
+                AppDialogStyle.PrimaryAndSecondary, yesNo);
+            if (confirm != AppDialogResult.Primary)
+                return;
+
+            BtnSpotifyDisconnect.IsEnabled = false;
+            try
+            {
+                await SpotifyApiHandler.DisconnectAsync();
+                await SetControls();
+
+                // History entries don't say which player they came from, so the user decides.
+                AppDialogResult history = await ShowMsgAsync(
+                    Loc("window_settings_spotify_disconnected_title", "Spotify disconnected"),
+                    Loc("window_settings_spotify_disconnected_body",
+                        "To also remove Songify's access on Spotify's side, use \"Manage app access\" below your account.\n\nDo you want to delete your local song history too? This removes the songs of all players and can't be undone."),
+                    AppDialogStyle.PrimaryAndSecondary,
+                    new AppDialogSettings
+                    {
+                        PrimaryButtonText = Loc("window_settings_spotify_history_delete", "Delete history"),
+                        SecondaryButtonText = Loc("window_settings_spotify_history_keep", "Keep history")
+                    });
+                if (history == AppDialogResult.Primary)
+                    HistoryStore.DeleteAll();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(LogSource.Spotify, "Error disconnecting Spotify.", ex);
+            }
+            finally
+            {
+                BtnSpotifyDisconnect.IsEnabled = true;
+            }
+        }
+
+        private void BtnSpotifyAppAccess_Click(object sender, RoutedEventArgs e)
+            => ShellHelper.OpenUrl(AccountLinking.SpotifyAppAccessUrl);
+
         private void BtnCopyToClipClick(object sender, RoutedEventArgs e)
         {
             // Copies the txt path to the clipboard and shows a notification
@@ -1163,12 +1221,20 @@ namespace Songify_Slim.Views.WPFUI.Controls
             Settings.SplitOutput = ChbxSplit.IsChecked == true;
         }
 
-        private void ChbxUpload_Checked(object sender, RoutedEventArgs e)
+        private async void ChbxUpload_Checked(object sender, RoutedEventArgs e)
         {
             if (IgnoreControlEvents)
                 return;
-            // enables / disables upload
-            Settings.Upload = ChbxUpload.IsChecked == true;
+
+            bool upload = ChbxUpload.IsChecked == true;
+            if (Settings.Upload == upload)
+                return;
+
+            Settings.Upload = upload;
+            if (upload)
+                GlobalObjects.ForceUpdate = true;
+            else
+                await SongifyService.ClearUploadedDataAsync();
         }
 
         private void ComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

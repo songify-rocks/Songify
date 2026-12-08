@@ -56,7 +56,8 @@ Each message contains the full current state:
       "SpotifyUser":{
          "Id":"string",
          "DisplayName":"string",
-         "Product":"string"
+         "Product":"string",
+         "Removed":"boolean"
       }
    },
    "SongifyInfo":{
@@ -144,6 +145,8 @@ Each message contains the full current state:
       }
    }
 ```
+
+`UserInfo.SpotifyUser` no longer contains account data. `Id`, `DisplayName` and `Product` are always empty strings and `Removed` is always `true`. The object is only kept so existing clients do not break.
 
 ## Behavior
 

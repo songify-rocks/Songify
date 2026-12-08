@@ -783,15 +783,21 @@
                                             Symbol="Link24" />
                                     </Button>
                                 </DockPanel>
-                                <!--  Hidden / legacy  -->
                                 <ui:ToggleSwitch
                                     x:Name="ChbxUpload"
+                                    Margin="0,12,0,0"
                                     d:Content="{x:Static local:Resources.window_settings_output_upload_song_info}"
                                     Checked="ChbxUpload_Checked"
                                     Content="{DynamicResource window_settings_output_upload_song_info}"
                                     Focusable="False"
-                                    Unchecked="ChbxUpload_Checked"
-                                    Visibility="Collapsed" />
+                                    Unchecked="ChbxUpload_Checked" />
+                                <TextBlock
+                                    Margin="0,4,0,0"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{DynamicResource window_settings_output_upload_hint}"
+                                    TextWrapping="Wrap" />
+                                <!--  Hidden / legacy  -->
                                 <ui:ToggleSwitch
                                     x:Name="ChbxSplit"
                                     d:Content="{x:Static local:Resources.window_settings_output_split_artist}"
@@ -2806,16 +2812,34 @@
                                             Padding="0"
                                             d:Content="{x:Static local:Resources.window_settings_integration_spotify_linked}"
                                             Content="{DynamicResource window_settings_integration_spotify_linked}" />
+                                        <ui:HyperlinkButton
+                                            Margin="0,2,0,0"
+                                            Padding="0"
+                                            Click="BtnSpotifyAppAccess_Click"
+                                            Content="{DynamicResource window_settings_spotify_manage_access}"
+                                            FontSize="12" />
                                     </StackPanel>
                                 </DockPanel>
-                                <ui:Button
-                                    x:Name="BtnSpotifyLink"
-                                    MinWidth="90"
+                                <StackPanel
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Center"
-                                    Click="Btn_spotifyLink_Click"
-                                    Content="{DynamicResource window_settings_integration_link}"
-                                    Icon="{ui:SymbolIcon Link24}" />
+                                    Orientation="Horizontal">
+                                    <ui:Button
+                                        x:Name="BtnSpotifyDisconnect"
+                                        MinWidth="90"
+                                        Margin="0,0,8,0"
+                                        Appearance="Secondary"
+                                        Click="BtnSpotifyDisconnect_Click"
+                                        Content="{DynamicResource window_settings_spotify_disconnect}"
+                                        Icon="{ui:SymbolIcon PlugDisconnected24}"
+                                        Visibility="Collapsed" />
+                                    <ui:Button
+                                        x:Name="BtnSpotifyLink"
+                                        MinWidth="90"
+                                        Click="Btn_spotifyLink_Click"
+                                        Content="{DynamicResource window_settings_integration_link}"
+                                        Icon="{ui:SymbolIcon Link24}" />
+                                </StackPanel>
                             </Grid>
                         </ui:Card>
 
@@ -2934,66 +2958,6 @@
                                         ToolTip="{DynamicResource window_settings_spotify_enable_live_gate_tooltip}"
                                         Unchecked="TglEnableSpotifyLiveGate_OnToggled" />
                                 </StackPanel>
-                            </StackPanel>
-                        </ui:Card>
-
-                        <ui:Card Margin="0,0,0,12" Padding="16">
-                            <StackPanel>
-                                <TextBlock
-                                    Margin="0,0,0,4"
-                                    FontSize="14"
-                                    FontWeight="SemiBold"
-                                    Text="{DynamicResource window_settings_spotify_proxy_title}" />
-                                <TextBlock
-                                    Margin="0,0,0,12"
-                                    FontSize="12"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{DynamicResource window_settings_spotify_proxy_hint}"
-                                    TextWrapping="Wrap" />
-                                <ui:ToggleSwitch
-                                    x:Name="TglSpotifyProxy"
-                                    Margin="0,0,0,12"
-                                    Checked="TglSpotifyProxy_OnToggled"
-                                    Content="{DynamicResource window_settings_spotify_proxy_enable}"
-                                    Unchecked="TglSpotifyProxy_OnToggled" />
-                                <StackPanel x:Name="PnlSpotifyProxy">
-                                    <TextBlock Margin="0,0,0,4" Text="{DynamicResource window_settings_spotify_proxy_address}" />
-                                    <ui:TextBox
-                                        x:Name="TbSpotifyProxyAddress"
-                                        Margin="0,0,0,12"
-                                        PlaceholderText="socks5://127.0.0.1:1080"
-                                        TextChanged="TbSpotifyProxyAddress_OnTextChanged" />
-                                    <Grid Margin="0,0,0,12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="12" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0">
-                                            <TextBlock Margin="0,0,0,4" Text="{DynamicResource window_settings_spotify_proxy_username}" />
-                                            <TextBox x:Name="TbSpotifyProxyUsername" TextChanged="TbSpotifyProxyUsername_OnTextChanged" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2">
-                                            <TextBlock Margin="0,0,0,4" Text="{DynamicResource window_settings_spotify_proxy_password}" />
-                                            <PasswordBox x:Name="PbSpotifyProxyPassword" PasswordChanged="PbSpotifyProxyPassword_OnPasswordChanged" />
-                                        </StackPanel>
-                                    </Grid>
-                                </StackPanel>
-                                <DockPanel LastChildFill="True">
-                                    <ui:Button
-                                        x:Name="BtnSpotifyProxyTest"
-                                        MinWidth="110"
-                                        VerticalAlignment="Center"
-                                        Click="BtnSpotifyProxyTest_Click"
-                                        Content="{DynamicResource window_settings_spotify_proxy_test}"
-                                        DockPanel.Dock="Left"
-                                        Icon="{ui:SymbolIcon PlugConnected24}" />
-                                    <TextBlock
-                                        x:Name="TbSpotifyProxyTestResult"
-                                        Margin="12,0,0,0"
-                                        VerticalAlignment="Center"
-                                        TextWrapping="Wrap" />
-                                </DockPanel>
                             </StackPanel>
                         </ui:Card>
 
@@ -3234,6 +3198,71 @@
                                         VerticalAlignment="Center"
                                         PasswordChanged="PasswordBox_WebServer_OnPasswordChanged" />
                                 </Grid>
+                            </StackPanel>
+                        </ui:Card>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{DynamicResource window_settings_spotify_proxy_title}" Tag="Proxy">
+                <ScrollViewer Padding="0,0,4,0">
+                    <StackPanel MaxWidth="720" Margin="0,0,15,12">
+                        <ui:Card Margin="0,0,0,12" Padding="16">
+                            <StackPanel>
+                                <TextBlock
+                                    Margin="0,0,0,4"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Text="{DynamicResource window_settings_spotify_proxy_title}" />
+                                <TextBlock
+                                    Margin="0,0,0,12"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{DynamicResource window_settings_spotify_proxy_hint}"
+                                    TextWrapping="Wrap" />
+                                <ui:ToggleSwitch
+                                    x:Name="TglSpotifyProxy"
+                                    Margin="0,0,0,12"
+                                    Checked="TglSpotifyProxy_OnToggled"
+                                    Content="{DynamicResource window_settings_spotify_proxy_enable}"
+                                    Unchecked="TglSpotifyProxy_OnToggled" />
+                                <StackPanel x:Name="PnlSpotifyProxy">
+                                    <TextBlock Margin="0,0,0,4" Text="{DynamicResource window_settings_spotify_proxy_address}" />
+                                    <ui:TextBox
+                                        x:Name="TbSpotifyProxyAddress"
+                                        Margin="0,0,0,12"
+                                        PlaceholderText="socks5://127.0.0.1:1080"
+                                        TextChanged="TbSpotifyProxyAddress_OnTextChanged" />
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Margin="0,0,0,4" Text="{DynamicResource window_settings_spotify_proxy_username}" />
+                                            <TextBox x:Name="TbSpotifyProxyUsername" TextChanged="TbSpotifyProxyUsername_OnTextChanged" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Margin="0,0,0,4" Text="{DynamicResource window_settings_spotify_proxy_password}" />
+                                            <PasswordBox x:Name="PbSpotifyProxyPassword" PasswordChanged="PbSpotifyProxyPassword_OnPasswordChanged" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                                <DockPanel LastChildFill="True">
+                                    <ui:Button
+                                        x:Name="BtnSpotifyProxyTest"
+                                        MinWidth="110"
+                                        VerticalAlignment="Center"
+                                        Click="BtnSpotifyProxyTest_Click"
+                                        Content="{DynamicResource window_settings_spotify_proxy_test}"
+                                        DockPanel.Dock="Left"
+                                        Icon="{ui:SymbolIcon PlugConnected24}" />
+                                    <TextBlock
+                                        x:Name="TbSpotifyProxyTestResult"
+                                        Margin="12,0,0,0"
+                                        VerticalAlignment="Center"
+                                        TextWrapping="Wrap" />
+                                </DockPanel>
                             </StackPanel>
                         </ui:Card>
                     </StackPanel>

@@ -19,16 +19,41 @@ internal static class AppActions
 {
     public static void OpenWidget() => OpenWidgetGallery();
 
-    public static void OpenWidgetGallery()
-    {
-        GuidedSetup.EnableWidgetUpload();
-        ShellHelper.OpenUrl(GuidedSetup.WidgetGalleryUrl);
-    }
+    public static void OpenWidgetGallery() => OpenHostedWidgetPage(GuidedSetup.WidgetGalleryUrl);
 
-    public static void OpenWidgetGenerator()
+    public static void OpenWidgetGenerator() => OpenHostedWidgetPage(GuidedSetup.WidgetGeneratorUrl());
+
+    /// <summary>Hosted widgets need the song upload. Ask before turning it back on for someone who opted out.</summary>
+    private static async void OpenHostedWidgetPage(string url)
     {
-        GuidedSetup.EnableWidgetUpload();
-        ShellHelper.OpenUrl(GuidedSetup.WidgetGeneratorUrl());
+        try
+        {
+            if (!Settings.Upload)
+            {
+                string Loc(string key, string fallback) =>
+                    Application.Current?.TryFindResource(key) as string ?? fallback;
+
+                AppDialogResult result = await AppDialog.ShowAsync(
+                    Loc("widget_upload_off_title", "Song upload is off"),
+                    Loc("widget_upload_off_body",
+                        "Widgets from songify.rocks only work while Songify uploads the current song. Turn the upload on?"),
+                    AppDialogStyle.PrimaryAndSecondary,
+                    new AppDialogSettings
+                    {
+                        PrimaryButtonText = Loc("dialog_yes", "Yes"),
+                        SecondaryButtonText = Loc("dialog_no", "No")
+                    });
+                if (result == AppDialogResult.Primary)
+                    Settings.Upload = true;
+            }
+
+            GuidedSetup.MarkWidgetSetupDone();
+            ShellHelper.OpenUrl(url);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogExc(ex);
+        }
     }
 
     public static void OpenPatchNotes()

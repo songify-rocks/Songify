@@ -40,6 +40,8 @@ public enum ConnectionIndicatorState
 public enum SpotifyIndicatorState
 {
     Disconnected,
+    /// <summary>Connected, but Spotify did not report the subscription plan.</summary>
+    Connected,
     Premium,
     Free
 }

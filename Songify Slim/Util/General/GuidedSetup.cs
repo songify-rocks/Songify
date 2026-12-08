@@ -116,7 +116,7 @@ internal static class GuidedSetup
     }
 
     public static bool IsWidgetConfigured() =>
-        Settings.Upload || Settings.WidgetPromoDismissed;
+        Settings.WidgetSetupDone || Settings.WidgetPromoDismissed;
 
     public static string WidgetGeneratorUrl() =>
         WidgetGeneratorBaseUrl + Settings.Uuid;
@@ -138,10 +138,18 @@ internal static class GuidedSetup
         Settings.UpdateCommand(songRequestCmd);
     }
 
+    /// <summary>The user explicitly chose a hosted widget, which needs the song upload.</summary>
     public static void EnableWidgetUpload()
     {
+        MarkWidgetSetupDone();
         if (!Settings.Upload)
             Settings.Upload = true;
+    }
+
+    public static void MarkWidgetSetupDone()
+    {
+        if (!Settings.WidgetSetupDone)
+            Settings.WidgetSetupDone = true;
     }
 
     public static void EnsureWebServerRunning()
@@ -207,7 +215,7 @@ internal static class GuidedSetup
         items.Add(new SetupChecklistItem(
             "widget",
             Loc("setup_checklist_widget", "Set up a stream widget"),
-            Settings.Upload,
+            Settings.WidgetSetupDone,
             IsRequired: false,
             "Output"));
 

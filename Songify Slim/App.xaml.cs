@@ -425,12 +425,12 @@ namespace Songify_Slim
             {
                 ResourceDictionary dict = new();
                 ResourceManager rm = Songify_Slim.Properties.Resources.ResourceManager;
-                // Retrieve the resource set for the specified culture.
-                ResourceSet resourceSet = rm.GetResourceSet(culture, true, true);
-                foreach (DictionaryEntry entry in resourceSet)
+                // English first, then the specified culture on top, so strings that are not translated yet stay visible.
+                foreach (CultureInfo source in new[] { CultureInfo.InvariantCulture, culture })
                 {
-                    // Add each key/value pair to the dictionary.
-                    dict.Add(entry.Key, entry.Value);
+                    ResourceSet resourceSet = rm.GetResourceSet(source, true, true);
+                    foreach (DictionaryEntry entry in resourceSet)
+                        dict[entry.Key] = entry.Value;
                 }
                 return dict;
             }

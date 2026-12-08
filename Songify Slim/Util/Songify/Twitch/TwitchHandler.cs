@@ -2088,16 +2088,20 @@ public static class TwitchHandler
 
         foreach (QueueItem item in queueItems)
         {
+            // Number songs like !queue does (#1 = next up). The player's queue snapshot is limited in
+            // length, so songs missing from it keep their position among the pending requests.
+            int position = item.Position;
             string timeToPlay = "";
-            if (startsIn != null)
+            int index = FindUpcomingIndex(queue, item.Id);
+            if (index >= 0)
             {
-                int index = FindUpcomingIndex(queue, item.Id);
-                if (index >= 0)
+                position = ToUpcomingPosition(queue, index);
+                if (startsIn != null)
                     timeToPlay = FormatTimeToPlay(startsIn[index]);
             }
 
             string entry = ReplaceRequester(betweenTemplate, item.Requester ?? "")
-                .Replace("{pos}", $"#{item.Position}")
+                .Replace("{pos}", $"#{position}")
                 .Replace("{song}", item.Title)
                 .Replace("{ttp}", timeToPlay);
 
@@ -3813,8 +3817,9 @@ public static class TwitchHandler
         response = response.Replace("{title}", track.Name);
         response = response.Replace("{maxreq}", GetMaxRequestsDisplayString(userLevels));
         response = response.Replace("{userreq}", $"{userRequestCount}");
-        response = response.Replace("{position}", $"{GlobalObjects.ReqList.Count}");
-        response = response.Replace("{pos}", $"{GlobalObjects.ReqList.Count}");
+        int position = GetSpotifyRequestPosition(track.Id);
+        response = response.Replace("{position}", $"{position}");
+        response = response.Replace("{pos}", $"{position}");
         response = response.Replace("{errormsg}", "");
         response = CleanFormatString(response);
 
@@ -3844,8 +3849,11 @@ public static class TwitchHandler
         response = response.Replace("{title}", track.Title);
         response = response.Replace("{maxreq}", GetMaxRequestsDisplayString(userLevels));
         response = response.Replace("{userreq}", $"{userRequestCount}");
-        response = response.Replace("{position}", $"{GlobalObjects.ReqList.Count}");
-        response = response.Replace("{pos}", $"{GlobalObjects.ReqList.Count}");
+        // Not looked up in the player queue: the song was just inserted right after the playing one and is
+        // only moved behind the older requests (EnsureOrderAsync) once this reply has been sent.
+        int position = GetPendingRequestPosition(track.VideoId);
+        response = response.Replace("{position}", $"{position}");
+        response = response.Replace("{pos}", $"{position}");
         response = response.Replace("{errormsg}", "");
         response = CleanFormatString(response);
 
@@ -4136,6 +4144,30 @@ public static class TwitchHandler
         // Skip the playing entry so requesting the current song doesn't match it.
         int searchFrom = queue[0].Played == -1 ? 1 : 0;
         return searchFrom >= queue.Count ? -1 : queue.FindIndex(searchFrom, t => t.Trackid == trackId);
+    }
+
+    /// <summary>Chat position (#1 = next up) of the entry at <paramref name="index"/>; the playing entry doesn't count.</summary>
+    private static int ToUpcomingPosition(List<RequestObject> queue, int index) =>
+        queue[0].Played == -1 ? index : index + 1;
+
+    /// <summary>
+    /// Chat position of a just requested Spotify track, numbered like !queue. Falls back to its position among
+    /// the pending requests when the queue snapshot doesn't contain it (API lag, length limit).
+    /// </summary>
+    private static int GetSpotifyRequestPosition(string trackId)
+    {
+        List<RequestObject> queue = GlobalObjects.QueueTracks.ToList();
+        int index = FindUpcomingIndex(queue, trackId);
+        return index >= 0 ? ToUpcomingPosition(queue, index) : GetPendingRequestPosition(trackId);
+    }
+
+    /// <summary>1-based position among the pending requests (the playing one doesn't count); unknown tracks go last.</summary>
+    private static int GetPendingRequestPosition(string trackId)
+    {
+        string currentId = GlobalObjects.CurrentSong?.SongId;
+        List<RequestObject> pending = GlobalObjects.ReqList.Where(r => r.Trackid != currentId).ToList();
+        int index = pending.FindIndex(r => r.Trackid == trackId);
+        return index >= 0 ? index + 1 : pending.Count + 1;
     }
 
     /// <summary>Id and remaining time of the track the active player is playing, or null if unknown.</summary>
@@ -4537,12 +4569,16 @@ public static class TwitchHandler
         // Filter by requester if specified
         if (!string.IsNullOrEmpty(requester))
         {
-            return requestList
-                .Where(r => r.Requester == requester && r.Trackid != GlobalObjects.CurrentSong.SongId)
-                .Select((r, _) => new QueueItem
+            // 1-based position among pending requests; the playing one doesn't count.
+            string currentId = GlobalObjects.CurrentSong?.SongId;
+            List<RequestObject> pending = requestList.Where(r => r.Trackid != currentId).ToList();
+
+            return pending
+                .Where(r => r.Requester == requester)
+                .Select(r => new QueueItem
                 {
                     Id = r.Trackid,
-                    Position = requestList.IndexOf(r),
+                    Position = pending.IndexOf(r) + 1,
                     Title = $"{r.Artist} - {r.Title}",
                     Requester = r.Requester
                 })

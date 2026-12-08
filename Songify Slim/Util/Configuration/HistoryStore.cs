@@ -200,6 +200,16 @@ public static class HistoryStore
         }
     }
 
+    public static void DeleteAll()
+    {
+        lock (Gate)
+        {
+            EnsureReady_NoLock();
+            _cache.Dates.Clear();
+            Save_NoLock();
+        }
+    }
+
     public static void DeleteSong(string dateKey, long unixTimestamp)
     {
         if (string.IsNullOrEmpty(dateKey))

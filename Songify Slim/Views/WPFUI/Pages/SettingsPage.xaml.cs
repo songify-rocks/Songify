@@ -34,7 +34,7 @@ public partial class SettingsPage : Page
             "Twitch", "TwitchSongRequest", "TwitchRewards", "TwitchPolls", "TwitchCommands",
             "TwitchResponses"
         ]),
-        new("Network", "window_settings_nav_network", SymbolRegular.Server24, null, ["WebServer"])
+        new("Network", "window_settings_nav_network", SymbolRegular.Server24, null, ["WebServer", "Proxy"])
     ];
 
     /// <summary>Tag used by <see cref="SelectTab"/> / <see cref="GetSelectedTabTag"/> for the overview.</summary>
@@ -512,6 +512,7 @@ public partial class SettingsPage : Page
         "TwitchCommands" => AppIcons.Fluent(SymbolRegular.Chat24, size),
         "TwitchResponses" => AppIcons.Fluent(SymbolRegular.Comment24, size),
         "WebServer" => AppIcons.Fluent(SymbolRegular.Server24, size),
+        "Proxy" => AppIcons.Fluent(SymbolRegular.PlugConnected24, size),
         _ => AppIcons.Fluent(SymbolRegular.MoreHorizontal24, size)
     };
 

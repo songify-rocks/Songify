@@ -3021,10 +3021,10 @@ Puedes acceder a Songify Premium en cualquier momento desde la página de inicio
     <value>Responder en el chat cuando se utilice un comando deshabilitado</value>
   </data>
   <data name="window_settings_spotify_proxy_title" xml:space="preserve">
-    <value>Apoderado</value>
+    <value>Proxy</value>
   </data>
   <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
-    <value>Dirige todo el tráfico de Spotify (inicio de sesión, API web, búsqueda de enlaces) a través de un servidor proxy, por ejemplo, si Spotify informa que no está disponible en tu país. Formatos compatibles: host:puerto, http://host:puerto, socks5://host:puerto. Los cambios se aplicarán a la siguiente solicitud.</value>
+    <value>Dirige todo el tráfico de Spotify (inicio de sesión, API web, búsqueda de enlaces) a través de un servidor proxy, por ejemplo, si la red de tu empresa o escuela lo exige. Formatos compatibles: host:puerto, http://host:puerto, socks5://host:puerto. Los cambios se aplicarán a la siguiente solicitud.</value>
   </data>
   <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
     <value>Utiliza un proxy para Spotify.</value>

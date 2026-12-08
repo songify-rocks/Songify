@@ -286,7 +286,7 @@ namespace Songify_Slim.Util.Configuration
 
             object configObject = configType switch
             {
-                ConfigTypes.SpotifyCredentials => o as SpotifyCredentials ?? throw new InvalidOperationException(),
+                ConfigTypes.SpotifyCredentials => (o as SpotifyCredentials ?? throw new InvalidOperationException()).ToStored(),
                 ConfigTypes.TwitchCredentials => o as TwitchCredentials ?? throw new InvalidOperationException(),
                 ConfigTypes.BotConfig => o as BotConfig ?? throw new InvalidOperationException(),
                 ConfigTypes.AppConfig => o as AppConfig ?? throw new InvalidOperationException(),
@@ -424,6 +424,23 @@ namespace Songify_Slim.Util.Configuration
         }
 
         /// <summary>
+        /// <see cref="AppConfig.Upload"/> used to only mean "widget set up": songs were uploaded either way.
+        /// Keep that meaning in <see cref="AppConfig.WidgetSetupDone"/> and make uploading opt-out.
+        /// </summary>
+        /// <param name="upload">
+        /// Value for the real setting. Pass the local choice for imports, so an old save can't undo an opt-out.
+        /// </param>
+        internal static void MigrateUploadOptOut(AppConfig appConfig, bool upload = true)
+        {
+            if (appConfig == null || appConfig.UploadOptOutMigrated)
+                return;
+
+            appConfig.WidgetSetupDone = appConfig.Upload;
+            appConfig.Upload = upload;
+            appConfig.UploadOptOutMigrated = true;
+        }
+
+        /// <summary>
         /// Known bots used to be ignored automatically. Copy them onto the editable list once
         /// so existing installs keep the same behavior, then turn the toggle off permanently.
         /// </summary>
@@ -497,7 +514,7 @@ namespace Songify_Slim.Util.Configuration
                 {
                     case ConfigTypes.SpotifyCredentials:
                         config.SpotifyCredentials =
-                            LoadOrCreateConfig<SpotifyCredentials>(path, "SpotifyCredentials", deserializer);
+                            LoadOrCreateConfig<SpotifyCredentials>(path, "SpotifyCredentials", deserializer).FromStored();
                         break;
 
                     case ConfigTypes.TwitchCredentials:
@@ -516,6 +533,7 @@ namespace Songify_Slim.Util.Configuration
                         MigrateRefundConditions(config.AppConfig);
                         MigrateIgnoreBotMessages(config.AppConfig);
                         MigrateSpotifyLiveGate(config.AppConfig);
+                        MigrateUploadOptOut(config.AppConfig);
                         WriteConfig(ConfigTypes.AppConfig, config.AppConfig, path, false);
                         break;
 
@@ -591,6 +609,7 @@ namespace Songify_Slim.Util.Configuration
             Settings.Import(config);
             // Keep only compact ID/name indexes in RAM; full artist objects stay on disk until edited.
             ArtistBlocklistStore.InitializeFromConfigAndUnload();
+            ProtectSpotifyBackups();
         }
 
         /// <summary>Live settings plus blocked artists from disk, for import diffs.</summary>
@@ -625,6 +644,7 @@ namespace Songify_Slim.Util.Configuration
                     MigrateRefundConditions(config.AppConfig);
                     MigrateIgnoreBotMessages(config.AppConfig);
                     MigrateSpotifyLiveGate(config.AppConfig);
+                    MigrateUploadOptOut(config.AppConfig, Settings.Upload);
                 }
             }
 
@@ -641,7 +661,8 @@ namespace Songify_Slim.Util.Configuration
                 config.BlockedSpotifyArtists = LoadOrCreateConfig<BlockedSpotifyArtists>(path, "BlockedSpotifyArtists", deserializer);
 
             if (ConfigFileExists(path, "SpotifyCredentials"))
-                config.SpotifyCredentials = LoadOrCreateConfig<SpotifyCredentials>(path, "SpotifyCredentials", deserializer);
+                config.SpotifyCredentials =
+                    LoadOrCreateConfig<SpotifyCredentials>(path, "SpotifyCredentials", deserializer).FromStored();
 
             if (ConfigFileExists(path, "TwitchCredentials"))
                 config.TwitchCredentials = LoadOrCreateConfig<TwitchCredentials>(path, "TwitchCredentials", deserializer);
@@ -650,6 +671,56 @@ namespace Songify_Slim.Util.Configuration
                 NormalizeBlockedArtistsForCompare(config);
 
             return config;
+        }
+
+        /// <summary>Encrypts Spotify secrets that older versions left as plaintext in Songify's own backups.</summary>
+        public static void ProtectSpotifyBackups() =>
+            RewriteSpotifyBackups(stored => stored.HasPlaintextSecrets, credentials => credentials);
+
+        /// <summary>Removes the Spotify login and account data from Songify's own backups.</summary>
+        public static void RemoveSpotifyAccountFromBackups() =>
+            RewriteSpotifyBackups(_ => true, credentials =>
+            {
+                credentials.ClearAccountData();
+                return credentials;
+            });
+
+        private static void RewriteSpotifyBackups(
+            Func<SpotifyCredentials, bool> shouldRewrite,
+            Func<SpotifyCredentials, SpotifyCredentials> transform)
+        {
+            List<string> files = [Path.Combine(AppPaths.GetAppDirectory(), "SpotifyCredentials.bak")];
+            try
+            {
+                foreach (string root in new[] { AppPaths.GetAppDirectory(), GlobalObjects.RootDirectory }.Distinct())
+                {
+                    string backupRoot = Path.Combine(root, "Backup");
+                    if (Directory.Exists(backupRoot))
+                        files.AddRange(Directory.GetFiles(backupRoot, "SpotifyCredentials.bak", SearchOption.AllDirectories));
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(LogSource.Core, "Could not list Spotify credential backups.", ex);
+            }
+
+            IDeserializer deserializer = CreateConfigDeserializer();
+            foreach (string file in files.Where(File.Exists))
+            {
+                try
+                {
+                    SpotifyCredentials stored = deserializer.Deserialize<SpotifyCredentials>(File.ReadAllText(file));
+                    if (stored == null || !shouldRewrite(stored))
+                        continue;
+
+                    WriteConfig(ConfigTypes.SpotifyCredentials, transform(stored.FromStored()),
+                        Path.GetDirectoryName(file), isBackup: true);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(LogSource.Core, $"Could not update the Spotify credential backup {file}.", ex);
+                }
+            }
         }
 
         public static bool HasImportableFiles(string path)
@@ -1130,6 +1201,7 @@ namespace Songify_Slim.Util.Configuration
                     .Build();
 
                 Configuration restoredConfig = deserializer.Deserialize<Configuration>(yaml);
+                MigrateUploadOptOut(restoredConfig?.AppConfig, Settings.Upload);
                 NormalizeBlockedArtistsForCompare(restoredConfig);
                 return restoredConfig;
             }
@@ -1199,6 +1271,37 @@ namespace Songify_Slim.Util.Configuration
         public string ProxyAddress { get; set; } = "";
         public string ProxyUsername { get; set; } = "";
         public string ProxyPassword { get; set; } = "";
+
+        /// <summary>Copy for writing to disk, with the secrets encrypted. This object keeps the usable values.</summary>
+        internal SpotifyCredentials ToStored() => WithSecrets(SecretProtector.Protect);
+
+        /// <summary>Copy of a deserialized file with the secrets decrypted. Plaintext from older versions is accepted.</summary>
+        internal SpotifyCredentials FromStored() => WithSecrets(SecretProtector.Unprotect);
+
+        internal bool HasPlaintextSecrets =>
+            new[] { AccessToken, RefreshToken, ClientSecret, ProxyPassword }
+                .Any(s => !string.IsNullOrEmpty(s) && !SecretProtector.IsProtected(s));
+
+        /// <summary>Removes everything tied to the linked account. The developer app and proxy settings stay.</summary>
+        internal void ClearAccountData()
+        {
+            AccessToken = "";
+            RefreshToken = "";
+            SpotifyTokenExpiresAt = 0;
+            DeviceId = "";
+            Profile = null;
+            PlaylistCache = [];
+        }
+
+        private SpotifyCredentials WithSecrets(Func<string, string> convert)
+        {
+            SpotifyCredentials copy = (SpotifyCredentials)MemberwiseClone();
+            copy.AccessToken = convert(AccessToken);
+            copy.RefreshToken = convert(RefreshToken);
+            copy.ClientSecret = convert(ClientSecret);
+            copy.ProxyPassword = convert(ProxyPassword);
+            return copy;
+        }
     }
 
     public class TwitchCredentials
@@ -1394,7 +1497,14 @@ namespace Songify_Slim.Util.Configuration
         public bool TwSrReward { get; set; }
         public bool TwSrUnlimitedSr { get; set; }
         public bool UpdateRequired { get; set; } = true;
+
+        /// <summary>
+        /// Sends the current song and the request queue to the Songify server. On unless the user opts out:
+        /// <see cref="ConfigHandler.MigrateUploadOptOut"/> turns it on for new and existing installs.
+        /// </summary>
         public bool Upload { get; set; }
+        public bool UploadOptOutMigrated { get; set; }
+        public bool WidgetSetupDone { get; set; }
         public bool UseDefaultBrowser { get; set; }
         public bool UseOwnApp { get; set; }
         public PauseOptions PauseOption { get; set; } = PauseOptions.Nothing;

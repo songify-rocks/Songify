@@ -396,7 +396,7 @@ public partial class ShellWindow : IAppShell, INotifyPropertyChanged
             if (Settings.Player != PlayerType.Spotify)
                 return Brushes.Gray;
 
-            return _spotifyState == SpotifyIndicatorState.Premium ? Brushes.GreenYellow
+            return _spotifyState is SpotifyIndicatorState.Premium or SpotifyIndicatorState.Connected ? Brushes.GreenYellow
                 : _spotifyState == SpotifyIndicatorState.Free ? Brushes.DarkOrange
                 : Brushes.IndianRed;
         }
@@ -1333,13 +1333,16 @@ public partial class ShellWindow : IAppShell, INotifyPropertyChanged
 
     private ServiceIndicatorState GetSpotifyIndicatorState()
     {
-        string product = Settings.SpotifyProfile?.Product ?? GlobalObjects.SpotifyProfile?.Product;
-        bool isPremium = string.Equals(product, "premium", StringComparison.OrdinalIgnoreCase);
         return new ServiceIndicatorState(
             isSelected: Settings.Player == PlayerType.Spotify,
             isConnecting: false,
             isConnected: SpotifyApiHandler.Client != null,
-            connectedStatusText: isPremium ? "Connected (Premium)" : "Connected (Free)");
+            connectedStatusText: SpotifyApiHandler.GetAccountState() switch
+            {
+                SpotifyIndicatorState.Premium => "Connected (Premium)",
+                SpotifyIndicatorState.Free => "Connected (Free)",
+                _ => "Connected"
+            });
     }
 
     private async Task<List<(string Label, string Value)>> BuildSpotifyStatusRowsAsync()

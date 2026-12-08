@@ -11,13 +11,18 @@ internal static class ThemeBrushes
 {
     public const string OpaqueSurfaceKey = "SongifyOpaqueSurfaceBrush";
     public const string OpaqueSecondaryKey = "SongifyOpaqueSecondaryBrush";
+    public const string SpotifyMarkKey = "SongifySpotifyMarkBrush";
 
     public static void EnsureAppResources()
     {
         if (Application.Current?.Resources == null)
             return;
 
-        Application.Current.Resources[OpaqueSurfaceKey] = CreateOpaqueSurfaceBrush();
+        SolidColorBrush surface = CreateOpaqueSurfaceBrush();
+        Application.Current.Resources[OpaqueSurfaceKey] = surface;
+        // Spotify allows only pure white (on dark) or pure black (on light) for its one-color icon.
+        bool darkSurface = surface.Color.R + surface.Color.G + surface.Color.B < 3 * 128;
+        Application.Current.Resources[SpotifyMarkKey] = darkSurface ? Brushes.White : Brushes.Black;
         Application.Current.Resources[OpaqueSecondaryKey] = CreateOpaqueSecondaryBrush();
     }
 

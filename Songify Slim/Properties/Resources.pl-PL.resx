@@ -3020,10 +3020,10 @@ Wciąż możesz otworzyć Songify Premium w dowolnym momencie z ekranu główneg
     <value>Odpowiedz na czacie, gdy użyto wyłączonego polecenia</value>
   </data>
   <data name="window_settings_spotify_proxy_title" xml:space="preserve">
-    <value>Pełnomocnik</value>
+    <value>Proxy</value>
   </data>
   <data name="window_settings_spotify_proxy_hint" xml:space="preserve">
-    <value>Przekieruj cały ruch Spotify (logowanie, API sieciowe, wyszukiwanie linków) przez serwer proxy, na przykład jeśli Spotify zgłosi, że jest niedostępny w Twoim kraju. Obsługiwane formaty: host:port, http://host:port, socks5://host:port. Zmiany zostaną zastosowane przy następnym żądaniu.</value>
+    <value>Przekieruj cały ruch Spotify (logowanie, API sieciowe, wyszukiwanie linków) przez serwer proxy, na przykład jeśli wymaga tego sieć w Twojej firmie lub szkole. Obsługiwane formaty: host:port, http://host:port, socks5://host:port. Zmiany zostaną zastosowane przy następnym żądaniu.</value>
   </data>
   <data name="window_settings_spotify_proxy_enable" xml:space="preserve">
     <value>Użyj serwera proxy dla Spotify</value>

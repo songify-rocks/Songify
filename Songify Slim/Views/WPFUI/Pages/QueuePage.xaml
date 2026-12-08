@@ -6,6 +6,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:util="clr-namespace:Songify_Slim.Util"
+    xmlns:controls="clr-namespace:Songify_Slim.Views.WPFUI.Controls"
+    xmlns:spotify="clr-namespace:Songify_Slim.Util.Spotify"
     Title="{DynamicResource menu_queue}"
     ScrollViewer.CanContentScroll="False"
     mc:Ignorable="d">
@@ -13,6 +15,7 @@
         <ResourceDictionary>
             <util:ResourceStringFormatConverter x:Key="ResourceStringFormatConverter" />
             <util:UrlToImageSourceConverter x:Key="UrlToImageSourceConverter" />
+            <spotify:SpotifyLinkConverter x:Key="SpotifyLinkConverter" />
             <!--  Visibility via DataTriggers; album URLs go through UrlToImageSourceConverter (null-safe)  -->
             <!--  Badge colors (theme-friendly)  -->
             <SolidColorBrush x:Key="BadgeNowPlaying" Color="#4682B4" />
@@ -113,6 +116,7 @@
                         Width="60"
                         Height="60"
                         Margin="0,0,12,0"
+                        spotify:SpotifyLink.Url="{Binding NowPlayingDisplay.SpotifyUrl}"
                         Background="{DynamicResource SongifyOpaqueSecondaryBrush}"
                         BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
@@ -136,6 +140,7 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock
+                            spotify:SpotifyLink.Url="{Binding NowPlayingDisplay.SpotifyUrl}"
                             FontSize="14"
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -143,6 +148,7 @@
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock
                             Margin="0,1,0,0"
+                            spotify:SpotifyLink.Url="{Binding NowPlayingDisplay.SpotifyUrl}"
                             FontSize="12"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Text="{Binding NowPlayingDisplay.Artist}"
@@ -187,7 +193,10 @@
                         </StackPanel>
 
                     </StackPanel>
-
+                    <controls:SpotifyAttribution
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Url="{Binding NowPlayingDisplay.SpotifyUrl}" />
                 </StackPanel>
                 <!--  When nothing is playing  -->
                 <TextBlock
@@ -400,6 +409,10 @@
                                     Grid.Column="2"
                                     VerticalAlignment="Center"
                                     Orientation="Horizontal">
+                                    <controls:SpotifyAttribution
+                                        Margin="12,0,12,0"
+                                        VerticalAlignment="Center"
+                                        Url="{Binding Converter={StaticResource SpotifyLinkConverter}}" />
                                     <ui:Button
                                         Appearance="Secondary"
                                         Command="{Binding DataContext.SkipCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"

@@ -600,7 +600,8 @@ namespace Songify_Slim.Util.Songify
             // Update idle backoff before CurrentSong is overwritten so track changes are detected.
             UpdateSpotifyIdleFetchBackoff(songInfo);
 
-            if (songInfo == null)
+            // Client is null when the account was disconnected while the request was running.
+            if (songInfo == null || SpotifyApiHandler.Client == null)
             {
                 return;
             }
@@ -1125,7 +1126,7 @@ namespace Songify_Slim.Util.Songify
             return null;
         }
 
-        private static SongUploadPayload BuildSongUploadPayload(
+        internal static SongUploadPayload BuildSongUploadPayload(
             string song,
             string cover,
             string songId,
@@ -1533,11 +1534,13 @@ namespace Songify_Slim.Util.Songify
                     Login = Settings.TwitchUser?.Login ?? "",
                     BroadcasterType = Settings.TwitchUser?.BroadcasterType ?? ""
                 },
+                // Spotify account data is no longer shared. The empty fields stay so existing clients keep working.
                 SpotifyUser = new
                 {
-                    Id = Settings.SpotifyProfile?.Id ?? "",
-                    DisplayName = Settings.SpotifyProfile?.DisplayName ?? "",
-                    Product = Settings.SpotifyProfile?.Product ?? ""
+                    Id = "",
+                    DisplayName = "",
+                    Product = "",
+                    Removed = true
                 }
             };
 

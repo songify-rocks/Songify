@@ -22,6 +22,9 @@ internal static class AccountLinking
     public const string SpotifySetupWiki =
         "https://github.com/songify-rocks/Songify/wiki/Setting-up-song-requests#spotify-setup";
 
+    /// <summary>Where users revoke an app's access on Spotify's side. There is no API for it.</summary>
+    public const string SpotifyAppAccessUrl = "https://www.spotify.com/account/apps/";
+
     public const string SongifyTokenFaqUrl =
         "https://songify.rocks/faq/what-is-the-songify-api-token";
 
@@ -91,6 +94,12 @@ internal static class AccountLinking
         !string.IsNullOrWhiteSpace(Settings.ClientId) &&
         (!string.IsNullOrWhiteSpace(Settings.SpotifyAccessToken) ||
          !string.IsNullOrWhiteSpace(Settings.SpotifyRefreshToken));
+
+    /// <summary>True while any Spotify account data is saved, even if the Client ID was removed.</summary>
+    public static bool HasSpotifyAccountData() =>
+        !string.IsNullOrWhiteSpace(Settings.SpotifyAccessToken) ||
+        !string.IsNullOrWhiteSpace(Settings.SpotifyRefreshToken) ||
+        !string.IsNullOrWhiteSpace(Settings.SpotifyProfile?.Id);
 
     public static bool IsTwitchMainLinked() =>
         !string.IsNullOrWhiteSpace(Settings.TwitchAccessToken);
