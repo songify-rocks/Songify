@@ -33,7 +33,7 @@ If password protection is enabled, the handshake is rejected unless you pass the
 
 Send **JSON** messages with an `"action"` field (and optional `"data"`). Supported actions include queue, volume, skip, play/pause, blocklist actions, and more.
 
-Full control-command reference: [WebSocket commands](WebSocket-commands.md).
+Full control-command reference: [WebSocket commands](WebSocket-commands.md). It also explains how to post the results in Twitch chat.
 
 To **subscribe** to live track/queue updates (instead of polling HTTP), see [WebSocket data stream](WebSocket-data.md).
 
@@ -47,5 +47,6 @@ Volume and queue actions apply to **Spotify** or **Pear** according to the activ
 
 ## Troubleshooting
 
+- **A command does nothing** — **Settings → Web server → Received commands** shows what Songify received and how it answered.
 - **Port in use** — Choose another port in settings.
 - **Firewall** — Localhost needs no extra rule. LAN access (second PC) requires Songify running as administrator; Songify then adds an inbound TCP rule for the web server port (HTTP.sys). A program allow-rule for Songify.exe is not enough.

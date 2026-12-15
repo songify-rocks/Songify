@@ -462,6 +462,9 @@ namespace Songify_Slim.Views.WPFUI.Controls
             TglAutoStartWebserver.IsChecked = Settings.AutoStartWebServer;
             TglWebServerPassword.IsChecked = Settings.WebServerPasswordEnabled;
             PasswordBox_WebServer.Password = Settings.WebServerPassword ?? "";
+            TglWsChatAdded.IsChecked = Settings.WebSocketChatRequestAdded;
+            TglWsChatFailed.IsChecked = Settings.WebSocketChatRequestFailed;
+            TglWsChatCommands.IsChecked = Settings.WebSocketChatCommands;
             TbWebServerAdminWarning.Visibility = WebServer.IsRunningAsAdministrator()
                 ? Visibility.Visible
                 : Visibility.Collapsed;
@@ -2179,6 +2182,19 @@ namespace Songify_Slim.Views.WPFUI.Controls
             if (IgnoreControlEvents)
                 return;
             Settings.WebServerPasswordEnabled = ((ToggleSwitch)sender).IsChecked == true;
+        }
+
+        private void TglWsChat_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (IgnoreControlEvents)
+                return;
+            bool enabled = ((ToggleSwitch)sender).IsChecked == true;
+            if (ReferenceEquals(sender, TglWsChatAdded))
+                Settings.WebSocketChatRequestAdded = enabled;
+            else if (ReferenceEquals(sender, TglWsChatFailed))
+                Settings.WebSocketChatRequestFailed = enabled;
+            else if (ReferenceEquals(sender, TglWsChatCommands))
+                Settings.WebSocketChatCommands = enabled;
         }
 
         private void PasswordBox_WebServer_OnPasswordChanged(object sender, RoutedEventArgs e)

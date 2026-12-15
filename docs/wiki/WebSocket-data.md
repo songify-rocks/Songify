@@ -43,7 +43,7 @@ while (client.State == WebSocketState.Open)
 
 ## Response structure
 
-Each message contains the full current state:
+Each message contains the full current state. To see the real data, open **Settings → Web server → Live data** in Songify.
 
 ```json
 {

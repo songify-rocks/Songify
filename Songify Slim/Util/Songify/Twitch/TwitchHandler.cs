@@ -10,6 +10,7 @@ using Songify_Slim.Models.Pear;
 using Songify_Slim.Models.Placeholders;
 using Songify_Slim.Models.Spotify;
 using Songify_Slim.Models.Twitch;
+using Songify_Slim.Models.WebSocket;
 using Songify_Slim.Properties;
 using Songify_Slim.Util.Configuration;
 using Songify_Slim.Util.Songify;
@@ -377,7 +378,7 @@ public static class TwitchHandler
         return queued;
     }
 
-    public static async Task<string> AddSongFromWebsocket(string trackId, string requester = "")
+    public static async Task<WebSocketRequestResult> AddSongFromWebsocket(string trackId, string requester = "")
     {
         switch (Settings.Player)
         {
@@ -385,15 +386,15 @@ public static class TwitchHandler
                 {
                     string validationError = ValidateTrackId(trackId);
                     if (validationError != null)
-                        return validationError;
+                        return WebSocketRequestResult.Failed(validationError);
 
-                    (bool valid, FullTrack track, string message) = await TryGetValidTrack(trackId);
+                    (bool valid, FullTrack track, string message) = await TryGetValidTrack(trackId, requester);
                     if (!valid)
-                        return message;
+                        return WebSocketRequestResult.Failed(message);
 
                     if (!Settings.AddSrtoPlaylistOnly &&
                         !await SpotifyApiHandler.AddToQueue("spotify:track:" + track.Id))
-                        return "Could not add the song to the Spotify queue. Make sure Spotify is open and playing on a device.";
+                        return WebSocketRequestResult.Failed("Could not add the song to the Spotify queue. Make sure Spotify is open and playing on a device.");
 
                     if (Settings.AddSrToPlaylist)
                         await SpotifyApiHandler.AddToPlaylist(track.Id);
@@ -401,7 +402,10 @@ public static class TwitchHandler
                     RequestObject o = BuildRequestObject(track, requester);
                     await UploadToQueue(o);
 
-                    return $"{string.Join(", ", track.Artists.Take(2).Select(a => a.Name))} - {track.Name} has been added to the queue.";
+                    return WebSocketRequestResult.Added(
+                        $"{string.Join(", ", track.Artists.Take(2).Select(a => a.Name))} - {track.Name} has been added to the queue.",
+                        o,
+                        track.Artists.FirstOrDefault()?.Name);
                 }
 
             case Enums.PlayerType.Pear:
@@ -411,7 +415,7 @@ public static class TwitchHandler
 
                     if (GlobalObjects.ReqList.Any(r => r.Trackid == videoId))
                     {
-                        return "That song is already in the queue ";
+                        return WebSocketRequestResult.Failed("That song is already in the queue ");
                     }
 
                     string title = await WebTitleFetcher.GetWebsiteTitleAsync($"https://www.youtube.com/watch?v={videoId}");
@@ -438,19 +442,125 @@ public static class TwitchHandler
                         GlobalObjects.ReqList.Add(req);
                     }
                     else
-                        return "That song is already in the queue ";
+                        return WebSocketRequestResult.Failed("That song is already in the queue ");
 
-                    return "Song queued successfully.";
+                    return WebSocketRequestResult.Added("Song queued successfully.", req);
                 }
             case Enums.PlayerType.FooBar2000:
             case Enums.PlayerType.Vlc:
             case Enums.PlayerType.Qobuz:
             case Enums.PlayerType.BrowserCompanion:
-                return "This player type does not support song requests via the API. Please use Spotify Web or YTM Desktop.";
+                return WebSocketRequestResult.Failed("This player type does not support song requests via the API. Please use Spotify Web or YTM Desktop.");
 
             default:
-                return "No player selected. Please select a player on the main window.";
+                return WebSocketRequestResult.Failed("No player selected. Please select a player on the main window.");
         }
+    }
+
+    /// <summary>
+    /// Tells Twitch chat what happened to a WebSocket song request, if the matching option is on.
+    /// Added songs use the response of the Song Request command, so chat reads the same for every request source.
+    /// </summary>
+    public static async Task SendWebSocketRequestReplyAsync(WebSocketRequestResult result, string requester)
+    {
+        try
+        {
+            if (!(result.Success ? Settings.WebSocketChatRequestAdded : Settings.WebSocketChatRequestFailed))
+                return;
+            if (!CanSendWebSocketReply())
+                return;
+
+            requester = GetWebSocketChatName(requester);
+
+            if (!result.Success)
+            {
+                // Without a requester, "@{user} ..." templates leave a lone "@" behind.
+                string error = CleanFormatString(Regex.Replace(result.Message ?? "", @"@(?=\s|$)", ""));
+                bool namesRequester = Regex.IsMatch(error, $@"(?<!\w){Regex.Escape(requester)}(?!\w)", RegexOptions.IgnoreCase);
+                if (requester.Length > 0 && !namesRequester)
+                    error = $"@{requester} {error}";
+                if (error.Length > 0)
+                    await SendChatMessage(error);
+                return;
+            }
+
+            TwitchCommand cmd = Settings.Commands.FirstOrDefault(c => c.CommandType == Enums.CommandType.SongRequest);
+            string response = await CreateWebSocketSuccessResponseAsync(result, requester, cmd?.Response);
+            if (cmd != null)
+                SendOrAnnounceMessage(response, cmd);
+            else
+                await SendChatMessage(response);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(LogSource.Twitch, "Could not send the WebSocket request reply to chat.", ex);
+        }
+    }
+
+    /// <summary>Posts the result of a WebSocket command other than a song request, if that option is on.</summary>
+    public static async Task SendWebSocketCommandReplyAsync(string message)
+    {
+        try
+        {
+            if (Settings.WebSocketChatCommands && CanSendWebSocketReply())
+                await SendChatMessage(message);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(LogSource.Twitch, "Could not send the WebSocket command reply to chat.", ex);
+        }
+    }
+
+    /// <summary>Requester name for chat templates, which add their own "@". Empty when the client didn't send one.</summary>
+    private static string GetWebSocketChatName(string requester) =>
+        string.IsNullOrWhiteSpace(requester) || requester == QueueAddData.DefaultRequester
+            ? ""
+            : requester.Trim().TrimStart('@');
+
+    private static bool CanSendWebSocketReply()
+    {
+        if (TwitchApi != null && Settings.TwitchUser != null && Settings.TwitchChatAccount != null)
+            return CheckLiveStatus();
+
+        Logger.Warning(LogSource.Twitch, "WebSocket reply not sent to chat: Twitch is not connected.");
+        return false;
+    }
+
+    private static async Task<string> CreateWebSocketSuccessResponseAsync(WebSocketRequestResult result, string requester, string template)
+    {
+        RequestObject request = result.Request;
+        string artist = request.Artist ?? "";
+        string song = artist.Length > 0 ? $"{artist} - {request.Title}" : request.Title;
+
+        // The template is written for a known requester ("requested by @{user}").
+        if (requester.Length == 0 || string.IsNullOrWhiteSpace(template))
+            return $"{song} has been added to the queue.";
+
+        // YouTube requests only have a title: drop "{artist} - " instead of leaving a lone dash.
+        if (artist.Length == 0)
+            template = Regex.Replace(template, @"\{(single_)?artist\}(\s+-)?\s*", "");
+
+        int position = Settings.Player == Enums.PlayerType.Spotify
+            ? GetSpotifyRequestPosition(request.Trackid)
+            : GetPendingRequestPosition(request.Trackid);
+        string timeToPlay = template.Contains("{ttp}")
+            ? await GetEstimatedTimeToPlay(request.Trackid, refreshIfMissing: true)
+            : "";
+
+        return CleanFormatString(ReplaceParameters(template, new Dictionary<string, string>
+        {
+            { "user", requester },
+            { "song", song },
+            { "artist", artist },
+            { "single_artist", result.SingleArtist ?? artist },
+            { "title", request.Title ?? "" },
+            { "maxreq", "" },
+            { "userreq", $"{CountUserRequestsInQueue(null, requester)}" },
+            { "position", $"{position}" },
+            { "pos", $"{position}" },
+            { "ttp", timeToPlay },
+            { "errormsg", "" }
+        }));
     }
 
     private static string GetAccessToken(Enums.TwitchAccount account)
@@ -1164,7 +1274,8 @@ public static class TwitchHandler
         return tokens.Select(ExtractYouTubeVideoId).FirstOrDefault(videoId => !string.IsNullOrEmpty(videoId));
     }
 
-    public static async Task<string> GetTrackIdFromInput(string input)
+    /// <param name="notifyChat">Tell chat when the search fails. Off for callers that report errors themselves.</param>
+    public static async Task<string> GetTrackIdFromInput(string input, bool notifyChat = true)
     {
         if (string.IsNullOrEmpty(input))
         {
@@ -1231,7 +1342,8 @@ public static class TwitchHandler
         FullTrack searchItem = await SpotifyApiHandler.FindTrack(input);
         if (searchItem == null)
         {
-            await SendChatMessage("An error occurred while searching for the track.");
+            if (notifyChat)
+                await SendChatMessage("An error occurred while searching for the track.");
             return "";
         }
 
@@ -5236,18 +5348,23 @@ public static class TwitchHandler
         CooldownStopwatch.Start();
     }
 
-    private static async Task<(bool valid, FullTrack track, string message)> TryGetValidTrack(string trackId)
+    private static async Task<(bool valid, FullTrack track, string message)> TryGetValidTrack(string trackId, string requester)
     {
+        // The checks below read the name for their reply and skip themselves when the user is null.
+        TwitchRequestUser user = new() { DisplayName = GetWebSocketChatName(requester) };
         FullTrack track = await SpotifyApiHandler.GetTrack(trackId);
+        if (track == null)
+            return (false, null, "No song found.");
 
         (bool isBlacklisted, string response) = await IsSongBlacklisted(trackId);
         if (isBlacklisted)
         {
             response = ReplaceParameters(response, new Dictionary<string, string>
             {
-                { "user", "" },
+                { "user", user.DisplayName },
                 { "req", "" },
-                { "artist}", string.Join(", ", track.Artists.Select(a => a.Name).ToList()) },
+                { "title", track.Name },
+                { "artist", string.Join(", ", track.Artists.Select(a => a.Name).ToList()) },
                 { "single_artist", track.Artists.First().Name },
                 { "errormsg", "" },
                 { "maxlength", Settings.MaxSongLength.ToString() },
@@ -5266,14 +5383,11 @@ public static class TwitchHandler
             return (false, null, response);
         }
 
-        if (track == null)
-            return (false, null, "No song found.");
-
-        if (IsTrackExplicit(track, null, null, out string msg)) return (false, null, msg);
-        if (IsTrackUnavailable(track, null, out msg)) return (false, null, msg);
-        if (IsArtistBlacklisted(track, null, out msg)) return (false, null, msg);
-        if (IsTrackTooLong(track, null, out msg)) return (false, null, msg);
-        if (IsTrackAlreadyInQueue(track, null, out msg)) return (false, null, msg);
+        if (IsTrackExplicit(track, user, null, out string msg)) return (false, null, msg);
+        if (IsTrackUnavailable(track, user, out msg)) return (false, null, msg);
+        if (IsArtistBlacklisted(track, user, out msg)) return (false, null, msg);
+        if (IsTrackTooLong(track, user, out msg)) return (false, null, msg);
+        if (IsTrackAlreadyInQueue(track, user, out msg)) return (false, null, msg);
 
         return (true, track, null);
     }

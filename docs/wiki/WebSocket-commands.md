@@ -13,8 +13,21 @@ Send **raw JSON** with an `"action"` key and optional `"data"` object.
 ## Notes
 
 - `queue_add` — `track` may be a full Spotify URI or URL, or a search string.
-- `requester` is optional; defaults to empty if omitted.
+- `requester` is optional; the queue shows `WebSocket` if omitted.
 - `play_playlist` — Starts playback from a playlist (Spotify); see below.
+- **Settings → Web server** lists every command with an example and shows the commands Songify received.
+
+---
+
+## Replies in Twitch chat
+
+By default only the WebSocket client gets an answer. To also post in Twitch chat, turn on the options under **Settings → Web server → Twitch chat replies**:
+
+- **Post when a requested song was added** — Uses the response of the Song Request command. Send the Twitch name as `requester` so `{user}` can be filled in. Without a `requester`, a short text without a name is posted.
+- **Post when a request failed, with the reason** — For example when the song is already in the queue or too long.
+- **Post the result of other commands** — For example "Song skipped." or "Volume set to 80%".
+
+Twitch has to be connected. If the bot is set to only work while you are live, nothing is posted while you are offline.
 
 ---
 

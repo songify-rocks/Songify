@@ -86,7 +86,7 @@ namespace Songify_Slim.Util.General
                 Group = "playback",
                 Action = "queue_add",
                 Aliases = Array.Empty<string>(),
-                Description = "Adds a track to the queue (Spotify URI/URL or search; Pear uses same field).",
+                Description = "Adds a track to the queue (Spotify URI/URL or search; Pear uses same field). The result can be posted to Twitch chat: Settings → Web server → Twitch chat replies.",
                 DataRequired = true,
                 ExampleJson =
                     "{\"action\":\"queue_add\",\"data\":{\"track\":\"https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8\",\"requester\":\"Viewer42\"}}"

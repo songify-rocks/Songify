@@ -2,6 +2,7 @@
     x:Class="Songify_Slim.Views.WPFUI.Controls.SettingsPanel"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:Songify_Slim.Views.WPFUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:general="clr-namespace:Songify_Slim.Util.General"
     xmlns:local="clr-namespace:Songify_Slim.Properties"
@@ -3200,6 +3201,42 @@
                                 </Grid>
                             </StackPanel>
                         </ui:Card>
+
+                        <ui:Card Margin="0,12,0,12" Padding="16">
+                            <StackPanel>
+                                <TextBlock
+                                    Margin="0,0,0,4"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="{DynamicResource window_settings_ws_chat_title}" />
+                                <TextBlock
+                                    Margin="0,0,0,12"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{DynamicResource window_settings_ws_chat_hint}"
+                                    TextWrapping="Wrap" />
+                                <ui:ToggleSwitch
+                                    x:Name="TglWsChatAdded"
+                                    Margin="0,0,0,12"
+                                    Checked="TglWsChat_Toggled"
+                                    Content="{DynamicResource window_settings_ws_chat_added}"
+                                    Unchecked="TglWsChat_Toggled" />
+                                <ui:ToggleSwitch
+                                    x:Name="TglWsChatFailed"
+                                    Margin="0,0,0,12"
+                                    Checked="TglWsChat_Toggled"
+                                    Content="{DynamicResource window_settings_ws_chat_failed}"
+                                    Unchecked="TglWsChat_Toggled" />
+                                <ui:ToggleSwitch
+                                    x:Name="TglWsChatCommands"
+                                    Checked="TglWsChat_Toggled"
+                                    Content="{DynamicResource window_settings_ws_chat_commands}"
+                                    Unchecked="TglWsChat_Toggled" />
+                            </StackPanel>
+                        </ui:Card>
+
+                        <controls:WebSocketInspector />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

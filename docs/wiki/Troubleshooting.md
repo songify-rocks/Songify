@@ -67,6 +67,26 @@ See [Spotify setup](Spotify-setup).
 
 ---
 
+### Songify asks to link accounts again after every restart
+
+Songify encrypts saved tokens with Windows' key storage (DPAPI) for your Windows account. If Windows refuses, Songify shows a banner and saves them with a weaker fallback instead:
+
+1. DPAPI for this PC: any user or program on this PC could decrypt the tokens.
+2. A random key in `%LocalAppData%\Songify\secret.key`: anyone with both that file and the Songify folder could decrypt the tokens.
+
+If even that fails, your accounts work until Songify closes, but have to be linked again after a restart. Songify never saves tokens as plain text.
+
+Windows usually refuses because the key storage of your Windows account is damaged. Common causes and fixes:
+
+- **Your password was reset** (by an admin, or with a reset disk / Microsoft account recovery) instead of changed. Windows can't open the old keys anymore. Sign out and in again; if your old password is known, change it back to that and then change it normally.
+- **The key folder is missing or blocked.** Check that `%AppData%\Microsoft\Protect` exists and that antivirus or cleanup tools don't block or delete it.
+- **Roaming or redirected profiles** (school, work, domain PCs): ask your admin. The profile keys may not sync.
+- If nothing helps, creating a new Windows account fixes it for good.
+
+Once Windows works again, Songify switches back to the normal encryption on its own at the next start. The log shows the result of the check at every start (`Credential encryption check: ...`).
+
+---
+
 ### Web server won’t start
 
 - Pick a different **port** (another app may be using it).

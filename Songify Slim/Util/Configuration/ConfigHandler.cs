@@ -23,6 +23,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using Songify_Slim.Views.WPFUI;
 using TwitchLib.Api.Helix.Models.Users.GetUsers;
+using YamlDotNet.Core;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 using static Songify_Slim.Util.Configuration.YamlTypeConverters;
@@ -507,14 +508,15 @@ namespace Songify_Slim.Util.Configuration
                 .Build();
 
             Configuration config = new();
+            SpotifyCredentials storedSpotify = null;
 
             foreach (ConfigTypes configType in (ConfigTypes[])Enum.GetValues(typeof(ConfigTypes)))
             {
                 switch (configType)
                 {
                     case ConfigTypes.SpotifyCredentials:
-                        config.SpotifyCredentials =
-                            LoadOrCreateConfig<SpotifyCredentials>(path, "SpotifyCredentials", deserializer).FromStored();
+                        storedSpotify = LoadOrCreateConfig<SpotifyCredentials>(path, "SpotifyCredentials", deserializer);
+                        config.SpotifyCredentials = storedSpotify.FromStored();
                         break;
 
                     case ConfigTypes.TwitchCredentials:
@@ -609,7 +611,47 @@ namespace Songify_Slim.Util.Configuration
             Settings.Import(config);
             // Keep only compact ID/name indexes in RAM; full artist objects stay on disk until edited.
             ArtistBlocklistStore.InitializeFromConfigAndUnload();
+            UpgradeStoredSecrets(path, storedSpotify, config.SpotifyCredentials);
             ProtectSpotifyBackups();
+        }
+
+        /// <summary>
+        /// Writes secrets again that are stored as legacy plaintext / unprefixed DPAPI, or with a fallback
+        /// encryption while Windows DPAPI for this user works again. Only rewrites a file when every secret in it
+        /// was decrypted and encrypted, so a failure here never wipes a value from disk.
+        /// </summary>
+        private static void UpgradeStoredSecrets(string path, SpotifyCredentials storedSpotify, SpotifyCredentials spotify)
+        {
+            try
+            {
+                if (storedSpotify != null && spotify != null && storedSpotify.NeedsSecretRewrite
+                    && SpotifyCredentials.AllSecretsDecrypted(storedSpotify, spotify)
+                    && SpotifyCredentials.AllSecretsDecrypted(spotify, spotify.ToStored()))
+                {
+                    WriteConfig(ConfigTypes.SpotifyCredentials, spotify, path);
+                    Logger.Info(LogSource.Core, "Re-encrypted the saved Spotify credentials.");
+                }
+
+                AppConfig appConfig = Settings.CurrentConfig?.AppConfig;
+                string storedKey = appConfig?.SongifyApiKey;
+                if (SecretProtector.NeedsRewrite(storedKey))
+                {
+                    string key = Settings.SongifyApiKey;
+                    string encrypted = string.IsNullOrEmpty(key)
+                        ? ""
+                        : SecretProtector.Protect(key, Settings.SongifyApiKeyField);
+                    if (!string.IsNullOrEmpty(encrypted))
+                    {
+                        Settings.StoreSongifyApiKey(key, encrypted);
+                        WriteConfig(ConfigTypes.AppConfig, appConfig, path);
+                        Logger.Info(LogSource.Core, "Re-encrypted the saved Songify API key.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(LogSource.Core, "Could not re-encrypt saved credentials.", ex);
+            }
         }
 
         /// <summary>Live settings plus blocked artists from disk, for import diffs.</summary>
@@ -673,9 +715,12 @@ namespace Songify_Slim.Util.Configuration
             return config;
         }
 
-        /// <summary>Encrypts Spotify secrets that older versions left as plaintext in Songify's own backups.</summary>
+        /// <summary>
+        /// Encrypts Spotify secrets that older versions left as plaintext in Songify's own backups, and moves
+        /// backups saved with a fallback encryption back to DPAPI for this user once that works again.
+        /// </summary>
         public static void ProtectSpotifyBackups() =>
-            RewriteSpotifyBackups(stored => stored.HasPlaintextSecrets, credentials => credentials);
+            RewriteSpotifyBackups(stored => stored.NeedsSecretRewrite, credentials => credentials);
 
         /// <summary>Removes the Spotify login and account data from Songify's own backups.</summary>
         public static void RemoveSpotifyAccountFromBackups() =>
@@ -707,9 +752,24 @@ namespace Songify_Slim.Util.Configuration
             IDeserializer deserializer = CreateConfigDeserializer();
             foreach (string file in files.Where(File.Exists))
             {
+                SpotifyCredentials stored;
                 try
                 {
-                    SpotifyCredentials stored = deserializer.Deserialize<SpotifyCredentials>(File.ReadAllText(file));
+                    stored = deserializer.Deserialize<SpotifyCredentials>(File.ReadAllText(file));
+                }
+                catch (YamlException ex)
+                {
+                    QuarantineBackup(file, ex);
+                    continue;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warning(LogSource.Core, $"Could not read the Spotify credential backup {file}: {ex.Message}");
+                    continue;
+                }
+
+                try
+                {
                     if (stored == null || !shouldRewrite(stored))
                         continue;
 
@@ -720,6 +780,27 @@ namespace Songify_Slim.Util.Configuration
                 {
                     Logger.Error(LogSource.Core, $"Could not update the Spotify credential backup {file}.", ex);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Renames a backup that is not valid YAML to <c>.corrupt</c>, so it is reported once instead of on every start.
+        /// </summary>
+        private static void QuarantineBackup(string file, YamlException ex)
+        {
+            string target = file + ".corrupt";
+            try
+            {
+                if (File.Exists(target))
+                    File.Delete(target);
+                File.Move(file, target);
+                Logger.Warning(LogSource.Core,
+                    $"The Spotify credential backup {file} is damaged ({ex.Message}). It was renamed to {Path.GetFileName(target)} and is no longer used.");
+            }
+            catch (Exception moveEx)
+            {
+                Logger.Warning(LogSource.Core,
+                    $"The Spotify credential backup {file} is damaged ({ex.Message}) and could not be renamed: {moveEx.Message}");
             }
         }
 
@@ -1278,9 +1359,22 @@ namespace Songify_Slim.Util.Configuration
         /// <summary>Copy of a deserialized file with the secrets decrypted. Plaintext from older versions is accepted.</summary>
         internal SpotifyCredentials FromStored() => WithSecrets(SecretProtector.Unprotect);
 
-        internal bool HasPlaintextSecrets =>
-            new[] { AccessToken, RefreshToken, ClientSecret, ProxyPassword }
-                .Any(s => !string.IsNullOrEmpty(s) && !SecretProtector.IsProtected(s));
+        /// <summary>
+        /// True for a deserialized file whose secrets should be written again: plaintext from older versions,
+        /// or a fallback encryption while Windows DPAPI for this user works again.
+        /// </summary>
+        internal bool NeedsSecretRewrite =>
+            new[] { AccessToken, RefreshToken, ClientSecret, ProxyPassword }.Any(SecretProtector.NeedsRewrite);
+
+        /// <summary>True when every secret of a decrypted copy survived decryption (none was set and came back empty).</summary>
+        internal static bool AllSecretsDecrypted(SpotifyCredentials stored, SpotifyCredentials decrypted) =>
+            Same(stored.AccessToken, decrypted.AccessToken)
+            && Same(stored.RefreshToken, decrypted.RefreshToken)
+            && Same(stored.ClientSecret, decrypted.ClientSecret)
+            && Same(stored.ProxyPassword, decrypted.ProxyPassword);
+
+        private static bool Same(string stored, string decrypted) =>
+            string.IsNullOrEmpty(stored) || !string.IsNullOrEmpty(decrypted);
 
         /// <summary>Removes everything tied to the linked account. The developer app and proxy settings stay.</summary>
         internal void ClearAccountData()
@@ -1293,13 +1387,13 @@ namespace Songify_Slim.Util.Configuration
             PlaylistCache = [];
         }
 
-        private SpotifyCredentials WithSecrets(Func<string, string> convert)
+        private SpotifyCredentials WithSecrets(Func<string, string, string> convert)
         {
             SpotifyCredentials copy = (SpotifyCredentials)MemberwiseClone();
-            copy.AccessToken = convert(AccessToken);
-            copy.RefreshToken = convert(RefreshToken);
-            copy.ClientSecret = convert(ClientSecret);
-            copy.ProxyPassword = convert(ProxyPassword);
+            copy.AccessToken = convert(AccessToken, "Spotify.AccessToken");
+            copy.RefreshToken = convert(RefreshToken, "Spotify.RefreshToken");
+            copy.ClientSecret = convert(ClientSecret, "Spotify.ClientSecret");
+            copy.ProxyPassword = convert(ProxyPassword, "Spotify.ProxyPassword");
             return copy;
         }
     }
@@ -1543,6 +1637,15 @@ namespace Songify_Slim.Util.Configuration
 
         /// <summary>Shared secret for optional WebSocket command authentication.</summary>
         public string WebServerPassword { get; set; } = "";
+
+        /// <summary>Post to Twitch chat when a WebSocket <c>queue_add</c> request was added.</summary>
+        public bool WebSocketChatRequestAdded { get; set; }
+
+        /// <summary>Post to Twitch chat why a WebSocket <c>queue_add</c> request was not added.</summary>
+        public bool WebSocketChatRequestFailed { get; set; }
+
+        /// <summary>Post the result of other WebSocket commands (skip, volume, …) to Twitch chat.</summary>
+        public bool WebSocketChatCommands { get; set; }
 
         public List<RefundCondition> RefundConditons { get; set; } = [];
 

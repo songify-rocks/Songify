@@ -65,6 +65,8 @@ namespace Songify_Slim
         private App()
         {
             ConfigHandler.ReadConfig();
+            // After ReadConfig: logging before the config is loaded initializes app statics with an empty config.
+            SecretProtector.RunHealthProbe();
             try
             {
                 Thread.CurrentThread.CurrentUICulture = new CultureInfo(Settings.Language);
@@ -337,17 +339,26 @@ namespace Songify_Slim
             CheckOrRegisterDeeplink();
 
             string[] args = Environment.GetCommandLineArgs();
-            // args[0] is exe; args[1] (if present) is the URL like songify://queue?payload=...
-            if (args.Length > 1 && args[1].StartsWith("songify://", StringComparison.OrdinalIgnoreCase))
-            {
-                HandleDeepLink(args[1]);
-            }
 
             // Check if restart argument exists
             bool isRestart = e.Args.Contains("--restart");
 
-            // Mutex logic: bypass if it's a restart
-            if (!isRestart)
+            if (isRestart)
+            {
+                // The instance that asked for the restart may still be closing. Take over its mutex once it is
+                // gone, so a later deep link finds this instance instead of starting a second one.
+                _mutex = new Mutex(false, appName);
+                try
+                {
+                    if (!_mutex.WaitOne(TimeSpan.FromSeconds(10)))
+                        Logger.Warning(LogSource.Core, "Restart: the previous Songify instance is still running.");
+                }
+                catch (AbandonedMutexException)
+                {
+                    // The previous instance exited without releasing it: this instance owns it now.
+                }
+            }
+            else
             {
                 _mutex = new Mutex(true, appName, out bool createdNew);
                 if (!createdNew)
@@ -385,6 +396,23 @@ namespace Songify_Slim
             UiScaleHandler.Initialize();
 
             StartPipeServer();
+
+            // args[0] is exe; args[1] (if present) is the URL like songify://queue?payload=...
+            // Handled only here, after the single-instance check: a second instance forwards the link to the
+            // running one above. It runs once the shell is ready, because the imports ask for confirmation.
+            if (args.Length > 1 && args[1].StartsWith("songify://", StringComparison.OrdinalIgnoreCase))
+                _pendingDeepLink = args[1];
+        }
+
+        private static string _pendingDeepLink;
+
+        /// <summary>Handles a deep link Songify was started with. Called by the shell once it is registered.</summary>
+        public static void HandlePendingDeepLink()
+        {
+            string link = _pendingDeepLink;
+            _pendingDeepLink = null;
+            if (link != null)
+                HandleDeepLink(link);
         }
 
         private static void CheckOrRegisterDeeplink()
@@ -598,8 +626,14 @@ namespace Songify_Slim
                             }
                             else if (message.StartsWith("songify://", StringComparison.OrdinalIgnoreCase))
                             {
-                                // Handle deep link URL
-                                Current.Dispatcher.Invoke(() => HandleDeepLink(message));
+                                // Handle deep link URL. Before the shell is ready, keep it until the shell asks for it.
+                                Current.Dispatcher.Invoke(() =>
+                                {
+                                    if (AppShellBridge.Current == null)
+                                        _pendingDeepLink = message;
+                                    else
+                                        HandleDeepLink(message);
+                                });
                             }
                         }
                     }

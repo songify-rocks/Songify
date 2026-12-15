@@ -848,6 +848,19 @@ namespace Songify_Slim.Util.Spotify
                     if (generation != Volatile.Read(ref _authGeneration))
                         return;
 
+                    if (profile == null)
+                    {
+                        // UserProfile.Current can fail (for example 403 while the developer app has no access
+                        // for this user). The tokens still work; keep the last known profile.
+                        Logger.Warning(LogSource.Spotify,
+                            "Spotify did not return the account profile. Keeping the last known profile.");
+                        GlobalObjects.SpotifyProfile ??= Settings.SpotifyProfile;
+                        ApiCallMeter.ReleaseRateLimit();
+                        RefreshShellSpotifyIndicator();
+                        await SettingsUi.RefreshAsync();
+                        return;
+                    }
+
                     GlobalObjects.SpotifyProfile = profile;
                     Settings.SpotifyProfile = GlobalObjects.SpotifyProfile;
 

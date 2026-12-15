@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
@@ -409,15 +408,42 @@ namespace Songify_Slim.Util.Configuration
             return CurrentConfig.AppConfig.SkipOnlyNonSrSongs;
         }
 
+        internal const string SongifyApiKeyField = "AppConfig.SongifyApiKey";
+
+        // The decrypted key for the stored value it came from. Keeps a key usable for this session when it
+        // could not be encrypted (stored as ""), and avoids decrypting on every read.
+        private static AppConfig _apiKeyConfig;
+        private static string _apiKeyStored;
+        private static string _apiKeyPlain;
+
         private static string GetSongifyApikey()
         {
-            return DecryptString(CurrentConfig.AppConfig.SongifyApiKey);
+            AppConfig appConfig = CurrentConfig.AppConfig;
+            string stored = appConfig.SongifyApiKey ?? "";
+            if (ReferenceEquals(appConfig, _apiKeyConfig) && stored == _apiKeyStored)
+                return _apiKeyPlain;
+
+            string plain = SecretProtector.Unprotect(stored, SongifyApiKeyField) ?? "";
+            (_apiKeyConfig, _apiKeyStored, _apiKeyPlain) = (appConfig, stored, plain);
+            return plain;
         }
 
         private static void SetSongifyApikey(string value)
         {
-            CurrentConfig.AppConfig.SongifyApiKey = EncryptString(value);
+            StoreSongifyApiKey(value);
             ConfigHandler.WriteAllConfig(CurrentConfig);
+        }
+
+        /// <summary>
+        /// Puts the key into <see cref="AppConfig.SongifyApiKey"/> without writing the config. Encrypts it unless
+        /// <paramref name="stored"/> already holds the encrypted value.
+        /// </summary>
+        internal static void StoreSongifyApiKey(string value, string stored = null)
+        {
+            AppConfig appConfig = CurrentConfig.AppConfig;
+            stored ??= SecretProtector.Protect(value, SongifyApiKeyField);
+            appConfig.SongifyApiKey = stored;
+            (_apiKeyConfig, _apiKeyStored, _apiKeyPlain) = (appConfig, stored, value ?? "");
         }
 
         public static bool AddSrToPlaylist { get => GetAddSrToPlaylist(); set => SetAddSrToPlaylist(value); }
@@ -1224,6 +1250,24 @@ namespace Songify_Slim.Util.Configuration
             set => SetWebServerPassword(value);
         }
 
+        public static bool WebSocketChatRequestAdded
+        {
+            get => GetWebSocketChatRequestAdded();
+            set => SetWebSocketChatRequestAdded(value);
+        }
+
+        public static bool WebSocketChatRequestFailed
+        {
+            get => GetWebSocketChatRequestFailed();
+            set => SetWebSocketChatRequestFailed(value);
+        }
+
+        public static bool WebSocketChatCommands
+        {
+            get => GetWebSocketChatCommands();
+            set => SetWebSocketChatCommands(value);
+        }
+
         public static string WebUserAgent => GetWebua();
         public static string YtmdToken { get => GetYtmdToken(); set => SetYtmdToken(value); }
 
@@ -1698,6 +1742,9 @@ namespace Songify_Slim.Util.Configuration
                 WebServerPort = GetWebServerPort(),
                 WebServerPasswordEnabled = GetWebServerPasswordEnabled(),
                 WebServerPassword = GetWebServerPassword(),
+                WebSocketChatRequestAdded = GetWebSocketChatRequestAdded(),
+                WebSocketChatRequestFailed = GetWebSocketChatRequestFailed(),
+                WebSocketChatCommands = GetWebSocketChatCommands(),
                 WebUserAgent = GetWebua(),
                 YtmdToken = GetYtmdToken(),
                 YoutubeApiKey = GetYoutubeApiKey(),
@@ -2701,6 +2748,21 @@ namespace Songify_Slim.Util.Configuration
             return CurrentConfig.AppConfig.WebServerPassword ?? "";
         }
 
+        private static bool GetWebSocketChatRequestAdded()
+        {
+            return CurrentConfig.AppConfig.WebSocketChatRequestAdded;
+        }
+
+        private static bool GetWebSocketChatRequestFailed()
+        {
+            return CurrentConfig.AppConfig.WebSocketChatRequestFailed;
+        }
+
+        private static bool GetWebSocketChatCommands()
+        {
+            return CurrentConfig.AppConfig.WebSocketChatCommands;
+        }
+
         private static string GetWebua()
         {
             return "Songify Data Provider";
@@ -3638,6 +3700,24 @@ namespace Songify_Slim.Util.Configuration
             ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
         }
 
+        private static void SetWebSocketChatRequestAdded(bool value)
+        {
+            CurrentConfig.AppConfig.WebSocketChatRequestAdded = value;
+            ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+        }
+
+        private static void SetWebSocketChatRequestFailed(bool value)
+        {
+            CurrentConfig.AppConfig.WebSocketChatRequestFailed = value;
+            ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+        }
+
+        private static void SetWebSocketChatCommands(bool value)
+        {
+            CurrentConfig.AppConfig.WebSocketChatCommands = value;
+            ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+        }
+
         private static void SetYtmdToken(string value)
         {
             CurrentConfig.AppConfig.YtmdToken = value;
@@ -3652,32 +3732,6 @@ namespace Songify_Slim.Util.Configuration
             CurrentConfig.TwitchCommands.Commands[index] = command;
             ConfigHandler.WriteAllConfig(CurrentConfig);
             TwitchHandler.InitializeCommands(Commands);
-        }
-
-        private static string EncryptString(string plainText)
-        {
-            if (string.IsNullOrEmpty(plainText))
-                return "";
-            byte[] data = Encoding.UTF8.GetBytes(plainText);
-            byte[] encrypted = ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser);
-            return Convert.ToBase64String(encrypted);
-        }
-
-        private static string DecryptString(string encryptedText)
-        {
-            if (string.IsNullOrEmpty(encryptedText))
-                return "";
-            try
-            {
-                byte[] data = Convert.FromBase64String(encryptedText);
-                byte[] decrypted = ProtectedData.Unprotect(data, null, DataProtectionScope.CurrentUser);
-                return Encoding.UTF8.GetString(decrypted);
-            }
-            catch (Exception e)
-            {
-                Logger.Error(LogSource.Core, "Failed to decrypt string: " + e.Message);
-                return "";
-            }
         }
     }
 }

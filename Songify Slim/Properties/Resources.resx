@@ -1976,6 +1976,26 @@
     <value>Dismiss</value>
     <comment>Context: Tooltip or action to dismiss a banner/notification.</comment>
   </data>
+  <data name="window_shell_secret_fallback_title" xml:space="preserve">
+    <value>Credentials are saved with a weaker encryption</value>
+    <comment>Context: Title of the warning banner in the main window when credentials are saved with a fallback encryption.</comment>
+  </data>
+  <data name="window_shell_secret_fallback_body" xml:space="preserve">
+    <value>Windows refused to encrypt your credentials for your account. Songify is using a weaker fallback encryption.</value>
+    <comment>Context: Body of the warning banner in the main window when Windows DPAPI failed and a weaker fallback encryption is used.</comment>
+  </data>
+  <data name="window_shell_secret_unavailable_title" xml:space="preserve">
+    <value>Credentials can't be saved</value>
+    <comment>Context: Title of the warning banner in the main window when credentials could not be encrypted at all.</comment>
+  </data>
+  <data name="window_shell_secret_unavailable_body" xml:space="preserve">
+    <value>Windows refused to encrypt your credentials, and the fallback encryption failed too. Your accounts stay linked until Songify closes, but your tokens will not survive a restart.</value>
+    <comment>Context: Body of the warning banner in the main window when credentials could not be encrypted at all.</comment>
+  </data>
+  <data name="window_shell_secret_help" xml:space="preserve">
+    <value>How to fix Windows' key storage</value>
+    <comment>Context: Link in the credential encryption warning banner that opens the help page.</comment>
+  </data>
   <data name="window_blocklist_subtitle" xml:space="preserve">
     <value>Blocked artists, users, and songs</value>
     <comment>Context: Subtitle under Block list page title.</comment>
@@ -3515,5 +3535,71 @@ Do you want to delete your local song history too? This removes the songs of all
   <data name="spotify_open" xml:space="preserve">
     <value>Open Spotify</value>
     <comment>Link text prescribed by Spotify's design guidelines. Keep the name Spotify.</comment>
+  </data>
+  <data name="window_settings_ws_chat_title" xml:space="preserve">
+    <value>Twitch chat replies</value>
+  </data>
+  <data name="window_settings_ws_chat_hint" xml:space="preserve">
+    <value>Choose what Songify posts in chat when another program controls it over the WebSocket. Added songs use the response of the Song Request command.</value>
+  </data>
+  <data name="window_settings_ws_chat_added" xml:space="preserve">
+    <value>Post when a requested song was added</value>
+  </data>
+  <data name="window_settings_ws_chat_failed" xml:space="preserve">
+    <value>Post when a request failed, with the reason</value>
+  </data>
+  <data name="window_settings_ws_chat_commands" xml:space="preserve">
+    <value>Post the result of other commands (skip, volume, block, …)</value>
+  </data>
+  <data name="window_settings_ws_addresses" xml:space="preserve">
+    <value>Addresses</value>
+  </data>
+  <data name="window_settings_ws_address_commands" xml:space="preserve">
+    <value>Send commands</value>
+  </data>
+  <data name="window_settings_ws_address_data" xml:space="preserve">
+    <value>Receive live data</value>
+  </data>
+  <data name="window_settings_ws_address_http" xml:space="preserve">
+    <value>Current data as JSON</value>
+  </data>
+  <data name="window_settings_ws_password_hint" xml:space="preserve">
+    <value>A password is required. Add ?password=YOUR_PASSWORD to the end of the address.</value>
+  </data>
+  <data name="window_settings_ws_open_tester" xml:space="preserve">
+    <value>Open tester</value>
+  </data>
+  <data name="window_settings_ws_open_tester_tooltip" xml:space="preserve">
+    <value>Opens a page in your browser where you can send commands to Songify.</value>
+  </data>
+  <data name="window_settings_ws_server_stopped" xml:space="preserve">
+    <value>The web server is not running. Start it above to connect.</value>
+  </data>
+  <data name="window_settings_ws_tab_commands" xml:space="preserve">
+    <value>Commands</value>
+  </data>
+  <data name="window_settings_ws_commands_hint" xml:space="preserve">
+    <value>Commands Songify understands. Send them as JSON text.</value>
+  </data>
+  <data name="window_settings_ws_aliases" xml:space="preserve">
+    <value>Also works as:</value>
+  </data>
+  <data name="window_settings_ws_tab_data" xml:space="preserve">
+    <value>Live data</value>
+  </data>
+  <data name="window_settings_ws_data_hint" xml:space="preserve">
+    <value>This is what Songify sends to /ws/data. Every message contains the full state, not only the changes.</value>
+  </data>
+  <data name="window_settings_ws_pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="window_settings_ws_tab_activity" xml:space="preserve">
+    <value>Received commands</value>
+  </data>
+  <data name="window_settings_ws_activity_clear" xml:space="preserve">
+    <value>Clear list</value>
+  </data>
+  <data name="window_settings_ws_activity_hint" xml:space="preserve">
+    <value>The last 100 messages Songify received and its answers, newest first. Passwords are hidden.</value>
   </data>
 </root>

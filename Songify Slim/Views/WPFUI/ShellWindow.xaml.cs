@@ -442,6 +442,7 @@ public partial class ShellWindow : IAppShell, INotifyPropertyChanged
         if (Settings.Player != PlayerType.Spotify)
             SpotifyApiHandler.ReleaseInactivePlayerSession();
         SetupSpotifyPersistentIssueBanner();
+        SetupSecretFallbackBanner();
         StartTitleBarNowPlayingTimer();
         AppFetchService.IdleBackoffChanged -= OnSpotifyIdleBackoffChanged;
         AppFetchService.IdleBackoffChanged += OnSpotifyIdleBackoffChanged;
@@ -495,6 +496,10 @@ public partial class ShellWindow : IAppShell, INotifyPropertyChanged
         {
             Util.General.Logger.LogExc(ex);
         }
+
+        // A songify:// link Songify was started with (or that arrived during startup). Its import dialog
+        // needs the shell and a finished startup.
+        App.HandlePendingDeepLink();
     }
 
     private void ShellWindow_OnStateChanged(object sender, EventArgs e)
@@ -515,6 +520,7 @@ public partial class ShellWindow : IAppShell, INotifyPropertyChanged
         HidePremiumReminder();
         _nowPlayingTimer?.Stop();
         TeardownSpotifyPersistentIssueBanner();
+        SecretProtector.FallbackUsed -= OnSecretFallbackUsed;
         AppFetchService.IdleBackoffChanged -= OnSpotifyIdleBackoffChanged;
         AppFetchService.PlayerSourceChanged -= OnPlayerSourceChanged;
         SpotifyLiveGate.Changed -= OnSpotifyLiveGateChanged;
@@ -673,6 +679,60 @@ public partial class ShellWindow : IAppShell, INotifyPropertyChanged
     }
 
     #endregion Spotify idle fetch backoff
+
+    #region Credential encryption fallback banner
+
+    private const string SecretFallbackHelpUrl =
+        "https://github.com/songify-rocks/Songify/wiki/Troubleshooting#songify-asks-to-link-accounts-again-after-every-restart";
+
+    private void SetupSecretFallbackBanner()
+    {
+        SecretProtector.FallbackUsed -= OnSecretFallbackUsed;
+        SecretProtector.FallbackUsed += OnSecretFallbackUsed;
+
+        // A fallback may already have been needed while the config was loaded, before this window existed.
+        if (SecretProtector.CurrentFallback != SecretFallbackLevel.None)
+            ShowSecretFallbackBanner(SecretProtector.CurrentFallback);
+    }
+
+    private void OnSecretFallbackUsed(SecretFallbackLevel level)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() => ShowSecretFallbackBanner(level)));
+            return;
+        }
+
+        ShowSecretFallbackBanner(level);
+    }
+
+    private void ShowSecretFallbackBanner(SecretFallbackLevel level)
+    {
+        try
+        {
+            bool unavailable = level == SecretFallbackLevel.Unavailable;
+            TbSecretFallbackTitle.Text = TryFindResource(unavailable
+                ? "window_shell_secret_unavailable_title"
+                : "window_shell_secret_fallback_title") as string;
+            TbSecretFallbackBody.Text = TryFindResource(unavailable
+                ? "window_shell_secret_unavailable_body"
+                : "window_shell_secret_fallback_body") as string;
+            BrdSecretFallback.BorderBrush = unavailable ? new SolidColorBrush(Color.FromRgb(0xCD, 0x5C, 0x5C)) : Brushes.DarkOrange;
+            BrdSecretFallback.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            Logger.Log(LogLevel.Debug, LogSource.Core, "Showing the credential encryption banner failed: " + ex.Message);
+        }
+    }
+
+    private void BtnSecretFallbackHelp_Click(object sender, RoutedEventArgs e) =>
+        ShellHelper.OpenUrl(SecretFallbackHelpUrl);
+
+    private void BtnSecretFallbackDismiss_Click(object sender, RoutedEventArgs e) =>
+        BrdSecretFallback.Visibility = Visibility.Collapsed;
+
+    #endregion Credential encryption fallback banner
 
     #region Spotify persistent issue banner
 

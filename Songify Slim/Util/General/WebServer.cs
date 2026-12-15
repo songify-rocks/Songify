@@ -160,7 +160,7 @@ namespace Songify_Slim.Util.General
         // Abstraction for player-specific ops
         private interface IPlayerOps
         {
-            Task<string> QueueAddAsync(QueueAddData data);
+            Task<WebSocketRequestResult> QueueAddAsync(QueueAddData data);
 
             Task<string> SetVolumeAsync(int value);
 
@@ -177,9 +177,9 @@ namespace Songify_Slim.Util.General
 
         private sealed class SpotifyOps : IPlayerOps
         {
-            public async Task<string> QueueAddAsync(QueueAddData data)
+            public async Task<WebSocketRequestResult> QueueAddAsync(QueueAddData data)
             {
-                string trackId = await TwitchHandler.GetTrackIdFromInput(data.Track);
+                string trackId = await TwitchHandler.GetTrackIdFromInput(data.Track, notifyChat: false);
                 return await TwitchHandler.AddSongFromWebsocket(trackId, data.Requester ?? "");
             }
 
@@ -242,10 +242,10 @@ namespace Songify_Slim.Util.General
 
         private sealed class PearOps : IPlayerOps
         {
-            public async Task<string> QueueAddAsync(QueueAddData data)
+            public async Task<WebSocketRequestResult> QueueAddAsync(QueueAddData data)
             {
                 if (data == null || string.IsNullOrWhiteSpace(data.Track))
-                    return "No track provided.";
+                    return WebSocketRequestResult.Failed("No track provided.");
 
                 string input = data.Track.Trim();
                 string videoId = TwitchHandler.ExtractYouTubeVideoIdFromText(input);
@@ -258,7 +258,7 @@ namespace Songify_Slim.Util.General
                 }
 
                 if (string.IsNullOrEmpty(videoId))
-                    return "No valid YouTube video ID found.";
+                    return WebSocketRequestResult.Failed("No valid YouTube video ID found.");
 
                 return await TwitchHandler.AddSongFromWebsocket(videoId, data.Requester ?? string.Empty);
             }
@@ -464,7 +464,18 @@ namespace Songify_Slim.Util.General
                         if (buffer.Array == null) continue;
                         if (socket.State != WebSocketState.Open) break;
                         string message = Encoding.UTF8.GetString(buffer.Array, buffer.Offset, result.Count);
-                        string response = await ProcessMessage(message, authState);
+                        string response;
+                        try
+                        {
+                            response = await ProcessMessage(message, authState);
+                        }
+                        catch (Exception ex)
+                        {
+                            WebSocketActivityLog.Add(message, $"Error: {ex.Message}");
+                            throw;
+                        }
+
+                        WebSocketActivityLog.Add(message, response);
 
                         if (!string.IsNullOrEmpty(response))
                         {
@@ -678,11 +689,26 @@ namespace Songify_Slim.Util.General
 
             if (CommandMap.TryGetValue(command.Action, out CommandHandler handler))
             {
-                return await handler(command);
+                string response = await handler(command);
+                if (ShouldReplyInChat(command.Action, response))
+                    _ = TwitchHandler.SendWebSocketCommandReplyAsync(response);
+                return response;
             }
 
             return $"Unknown action: {command.Action}";
         }
+
+        /// <summary>
+        /// Commands that already talk to chat themselves are left out, and so are replies
+        /// that only tell the client its JSON was wrong.
+        /// </summary>
+        private static bool ShouldReplyInChat(string action, string response) =>
+            !string.IsNullOrEmpty(response) &&
+            !string.Equals(action, "queue_add", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(action, "send_to_chat", StringComparison.OrdinalIgnoreCase) &&
+            !response.StartsWith("Missing data", StringComparison.Ordinal) &&
+            !response.StartsWith("Invalid data", StringComparison.Ordinal) &&
+            !response.StartsWith("Unknown scope", StringComparison.Ordinal);
 
         // ---- Command Handlers ----
         private static Task<string> HandleYoutubeAsync(WebSocketCommand command)
@@ -702,7 +728,11 @@ namespace Songify_Slim.Util.General
             if (queueData == null) return "Invalid data for queue_add.";
 
             IPlayerOps ops = GetPlayerOps();
-            return await ops.QueueAddAsync(queueData);
+            WebSocketRequestResult result = await ops.QueueAddAsync(queueData);
+
+            // Not awaited: the client shouldn't wait for Twitch. The method logs its own errors.
+            _ = TwitchHandler.SendWebSocketRequestReplyAsync(result, queueData.Requester);
+            return result.Message;
         }
 
         private static async Task<string> HandleVolSetAsync(WebSocketCommand command)
@@ -779,6 +809,7 @@ namespace Songify_Slim.Util.General
 
         private static async Task<string> PlayPlaylist(WebSocketCommand command)
         {
+            if (command.Data == null) return "Missing data for play_playlist.";
             PlayPlaylistData playlistData = command.Data.ToObject<PlayPlaylistData>();
             if (playlistData == null) return "Invalid data for play_playlist.";
             await SpotifyApiHandler.SetShuffle(playlistData.Shuffle);
@@ -894,22 +925,12 @@ namespace Songify_Slim.Util.General
             RegisterFirewall.RemoveWebServerPortRule();
         }
 
-        private static bool PortIsFree(int port)
-        {
-            IPGlobalProperties properties = IPGlobalProperties.GetIPGlobalProperties();
-
-            // Check active TCP connections
-            bool isTcpPortUsed = properties.GetActiveTcpConnections().Any(c => c.LocalEndPoint.Port == port);
-
-            // Check TCP listeners
-            bool isTcpListenerUsed = properties.GetActiveTcpListeners().Any(l => l.Port == port);
-
-            // Check UDP listeners
-            bool isUdpListenerUsed = properties.GetActiveUdpListeners().Any(l => l.Port == port);
-
-            // If any of these checks return true, the port is in use
-            return !(isTcpPortUsed || isTcpListenerUsed || isUdpListenerUsed);
-        }
+        /// <summary>
+        /// Only looks for listeners. Connections left over from a previous run (e.g. browser overlays) stay listed
+        /// for a while after a restart, but don't stop us from listening again.
+        /// </summary>
+        private static bool PortIsFree(int port) =>
+            IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().All(l => l.Port != port);
 
         private void ProcessHttpRequest(HttpListenerContext context)
         {

@@ -1,0 +1,194 @@
+<UserControl
+    x:Class="Songify_Slim.Views.WPFUI.Controls.WebSocketInspector"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    IsVisibleChanged="OnIsVisibleChanged">
+    <UserControl.Resources>
+        <Style x:Key="CodeBox" BasedOn="{StaticResource {x:Type TextBox}}" TargetType="TextBox">
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <ui:Card Margin="0,0,0,12" Padding="16">
+            <StackPanel>
+                <TextBlock
+                    Margin="0,0,0,12"
+                    FontSize="14"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    Text="{DynamicResource window_settings_ws_addresses}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="150" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        Text="{DynamicResource window_settings_ws_address_commands}" />
+                    <TextBox x:Name="TbCommandUrl" Grid.Column="1" IsReadOnly="True" />
+                    <ui:Button
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        Click="BtnCopy_OnClick"
+                        Icon="{ui:SymbolIcon Copy24}"
+                        Tag="{Binding ElementName=TbCommandUrl}"
+                        ToolTip="{DynamicResource window_settings_copy_to_clipboard}" />
+
+                    <TextBlock
+                        Grid.Row="1"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        Text="{DynamicResource window_settings_ws_address_data}" />
+                    <TextBox
+                        x:Name="TbDataUrl"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        IsReadOnly="True" />
+                    <ui:Button
+                        Grid.Row="1"
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        Click="BtnCopy_OnClick"
+                        Icon="{ui:SymbolIcon Copy24}"
+                        Tag="{Binding ElementName=TbDataUrl}"
+                        ToolTip="{DynamicResource window_settings_copy_to_clipboard}" />
+
+                    <TextBlock
+                        Grid.Row="2"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        Text="{DynamicResource window_settings_ws_address_http}" />
+                    <TextBox
+                        x:Name="TbHttpUrl"
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        IsReadOnly="True" />
+                    <ui:Button
+                        Grid.Row="2"
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        Click="BtnCopy_OnClick"
+                        Icon="{ui:SymbolIcon Copy24}"
+                        Tag="{Binding ElementName=TbHttpUrl}"
+                        ToolTip="{DynamicResource window_settings_copy_to_clipboard}" />
+                </Grid>
+                <TextBlock
+                    x:Name="TbPasswordHint"
+                    Margin="0,8,0,0"
+                    Style="{StaticResource Hint}"
+                    Text="{DynamicResource window_settings_ws_password_hint}" />
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Padding="16">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,12" LastChildFill="True">
+                    <ui:Button
+                        x:Name="BtnOpenTester"
+                        Click="BtnOpenTester_OnClick"
+                        Content="{DynamicResource window_settings_ws_open_tester}"
+                        DockPanel.Dock="Right"
+                        Icon="{ui:SymbolIcon Open24}"
+                        ToolTip="{DynamicResource window_settings_ws_open_tester_tooltip}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="14"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        Text="WebSocket" />
+                </DockPanel>
+                <TextBlock
+                    x:Name="TbServerStopped"
+                    Style="{StaticResource Hint}"
+                    Text="{DynamicResource window_settings_ws_server_stopped}" />
+
+                <TabControl>
+                    <TabItem Header="{DynamicResource window_settings_ws_tab_commands}">
+                        <StackPanel Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource window_settings_ws_commands_hint}" />
+                            <ComboBox
+                                x:Name="CbCommands"
+                                DisplayMemberPath="Action"
+                                SelectionChanged="CbCommands_OnSelectionChanged" />
+                            <TextBlock
+                                x:Name="TbCommandDescription"
+                                Margin="0,4,0,4"
+                                TextWrapping="Wrap" />
+                            <TextBlock x:Name="TbCommandAliases" Style="{StaticResource Hint}" />
+                            <TextBox
+                                x:Name="TbCommandExample"
+                                Height="170"
+                                Style="{StaticResource CodeBox}" />
+                            <ui:Button
+                                Margin="0,8,0,0"
+                                Click="BtnCopy_OnClick"
+                                Content="{DynamicResource window_settings_copy_to_clipboard}"
+                                Icon="{ui:SymbolIcon Copy24}"
+                                Tag="{Binding ElementName=TbCommandExample}" />
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="{DynamicResource window_settings_ws_tab_data}">
+                        <StackPanel Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource window_settings_ws_data_hint}" />
+                            <TextBox
+                                x:Name="TbLiveData"
+                                Height="340"
+                                Style="{StaticResource CodeBox}" />
+                            <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                <ui:Button
+                                    Margin="0,0,16,0"
+                                    Click="BtnCopy_OnClick"
+                                    Content="{DynamicResource window_settings_copy_to_clipboard}"
+                                    Icon="{ui:SymbolIcon Copy24}"
+                                    Tag="{Binding ElementName=TbLiveData}" />
+                                <ui:ToggleSwitch
+                                    x:Name="TglPause"
+                                    VerticalAlignment="Center"
+                                    Content="{DynamicResource window_settings_ws_pause}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="{DynamicResource window_settings_ws_tab_activity}">
+                        <StackPanel Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource window_settings_ws_activity_hint}" />
+                            <TextBox
+                                x:Name="TbActivity"
+                                Height="340"
+                                Style="{StaticResource CodeBox}"
+                                TextAlignment="Left"
+                                TextWrapping="Wrap" />
+                            <ui:Button
+                                Margin="0,8,0,0"
+                                Click="BtnClearActivity_OnClick"
+                                Content="{DynamicResource window_settings_ws_activity_clear}"
+                                Icon="{ui:SymbolIcon Delete24}" />
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
+            </StackPanel>
+        </ui:Card>
+    </StackPanel>
+</UserControl>

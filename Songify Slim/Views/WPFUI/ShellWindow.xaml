@@ -391,6 +391,54 @@
                     ToolTip="{DynamicResource common_dismiss}" />
             </Grid>
         </Border>
+        <!--  Credentials saved with a fallback encryption (Windows DPAPI failed)  -->
+        <Border
+            x:Name="BrdSecretFallback"
+            Margin="12,0,12,8"
+            Padding="12,10"
+            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+            BorderBrush="DarkOrange"
+            BorderThickness="1"
+            CornerRadius="8"
+            Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock
+                        x:Name="TbSecretFallbackTitle"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="TbSecretFallbackBody"
+                        Margin="0,4,0,0"
+                        FontSize="12"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                    <ui:HyperlinkButton
+                        Margin="-10,4,0,0"
+                        Padding="10,4"
+                        Click="BtnSecretFallbackHelp_Click"
+                        Content="{DynamicResource window_shell_secret_help}" />
+                </StackPanel>
+                <ui:Button
+                    Grid.Column="1"
+                    Width="32"
+                    Height="32"
+                    Margin="8,0,0,0"
+                    Padding="0"
+                    VerticalAlignment="Top"
+                    Appearance="Transparent"
+                    Click="BtnSecretFallbackDismiss_Click"
+                    Content="×"
+                    FontSize="16"
+                    ToolTip="{DynamicResource common_dismiss}" />
+            </Grid>
+        </Border>
         </StackPanel>
 
         <ui:NavigationView
