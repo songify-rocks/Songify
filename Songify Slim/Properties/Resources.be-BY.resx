@@ -1062,7 +1062,7 @@
     <value>URL плэй-ліста</value>
   </data>
   <data name="param_song_list_description" xml:space="preserve">
-    <value>Толькі для каманды !pos, стварае спіс песень, якія карыстальнік мае ў чарзе, з іх пазіцыяй</value>
+    <value>Для !pos і !queue: паўтарае частку паміж тэгамі для кожнай песні. Унутры выкарыстоўвайце {pos}, {song}, {req} і {ttp}</value>
   </data>
   <data name="param_votes_description" xml:space="preserve">
     <value>Колькасць галасоў за пропуск галасавання/усяго галасоў</value>
@@ -1092,7 +1092,7 @@
     <value>Узровень карыстальніка (Паслядоўнік, Падпісчык і г.д.)</value>
   </data>
   <data name="param_time_to_play_description" xml:space="preserve">
-    <value>Час у фармаце хх:сс, калі запытаная песня пачне прайгравацца.</value>
+    <value>Прыблізны час да пачатку прайгравання песні (напр. 3хв 20с). Працуе ў адказах на запыты песні і ўнутры {songs}...{/songs} для !pos і !queue.</value>
   </data>
   <data name="window_botresponses_cmd_bansong" xml:space="preserve">
     <value>Дадае бягучую песню ў спіс заблакаваных і прапускае яе.</value>
@@ -2476,7 +2476,7 @@ gwyden - Hertz - karimawii
     <value>Пачынае апытванне Twitch за пропуск бягучай песні</value>
   </data>
   <data name="window_botresponses_cmd_playlist" xml:space="preserve">
-    <value>Паказвае бягучы плэйліст</value>
+    <value>Паказвае бягучы плэй-ліст</value>
   </data>
   <data name="setup_wizard_title" xml:space="preserve">
     <value>Пачатак працы</value>
@@ -3317,5 +3317,52 @@ gwyden - Hertz - karimawii
   </data>
   <data name="window_settings_search_no_results" xml:space="preserve">
     <value>Няма налад, якія адпавядаюць "{0}"</value>
+  </data>
+  <data name="window_settings_spotify_not_linked" xml:space="preserve">
+    <value>Не звязаны</value>
+    <comment>Shown in the Spotify account card when no account is linked</comment>
+  </data>
+  <data name="window_settings_spotify_disconnect" xml:space="preserve">
+    <value>Адвязаць</value>
+    <comment>Button that unlinks the Spotify account</comment>
+  </data>
+  <data name="window_settings_spotify_manage_access" xml:space="preserve">
+    <value>Кіраваць доступам да праграмы</value>
+    <comment>Link to the Spotify page where users remove an app's access</comment>
+  </data>
+  <data name="window_settings_spotify_disconnect_title" xml:space="preserve">
+    <value>Адвязаць Spotify?</value>
+  </data>
+  <data name="window_settings_spotify_disconnected_title" xml:space="preserve">
+    <value>Spotify адвязаны</value>
+  </data>
+  <data name="window_settings_spotify_history_delete" xml:space="preserve">
+    <value>Выдаліць гісторыю</value>
+  </data>
+  <data name="widget_upload_off_title" xml:space="preserve">
+    <value>Запампоўка песень адключана</value>
+  </data>
+  <data name="window_settings_output_upload_hint" xml:space="preserve">
+    <value>Дасылае бягучую песню і чаргу заказаў на сервер Songify. Гэта неабходна для працы віджэтаў, спасылкі на кампазіцыю (прыведзенай вышэй) і анлайн-статыстыкі. Калі вы адключыце гэтую функцыю, Songify выдаліць з сервера інфармацыю пра бягучую кампазіцыю і бягучую чаргу. Магчымасць заказаў песень пры гэтым захаваецца.</value>
+    <comment>Hint below the "Upload song info" toggle in Settings &gt; Output</comment>
+  </data>
+  <data name="window_settings_spotify_disconnect_body" xml:space="preserve">
+    <value>Songify выдаляе вашы захаваныя ўліковыя даныя Spotify, профіль і плэй-лісты, у тым ліку з уласных рэзервовых копій, і ачышчае бягучую песню і чаргу. Запыты песень праз Spotify перастануць працаваць, пакуль вы зноў не падключыце свой уліковы запіс.</value>
+  </data>
+  <data name="window_settings_spotify_disconnected_body" xml:space="preserve">
+    <value>Каб таксама адклікаць доступ Songify з боку Spotify, выкарыстайце «Кіраваць доступам да праграмы» пад вашым уліковым запісам.
+
+Вы хочаце таксама выдаліць лакальную гісторыю вашых песень? Гэта выдаліць песні з усіх плэераў, і гэтую дзеянне нельга будзе адмяніць.</value>
+    <comment>"Manage app access" is window_settings_spotify_manage_access</comment>
+  </data>
+  <data name="window_settings_spotify_history_keep" xml:space="preserve">
+    <value>Захаваць гісторыю</value>
+  </data>
+  <data name="widget_upload_off_body" xml:space="preserve">
+    <value>Віджэты з songify.rocks працуюць толькі падчас запампоўкі бягучай песні. Уключыць запампоўку?</value>
+  </data>
+  <data name="spotify_open" xml:space="preserve">
+    <value>Адкрыць Spotify</value>
+    <comment>Link text prescribed by Spotify's design guidelines. Keep the name Spotify.</comment>
   </data>
 </root>
