@@ -310,14 +310,7 @@ public static class TwitchHandler
 
             string length = FormattedTime(track.DurationMs);
 
-            // Get the Requester Twitch User Object from the api
-            GetUsersResponse x = await TwitchApi.Helix.Users.GetUsersAsync([e.UserId], null, Settings.TwitchAccessToken);
-
-            SimpleTwitchUser requestUser = null;
-            if (x.Users.Length > 0)
-            {
-                requestUser = x.Users[0].ToSimpleUser();
-            }
+            SimpleTwitchUser requestUser = await TryGetRequesterAsync(e.UserId);
 
             RequestObject o = new()
             {
@@ -376,6 +369,25 @@ public static class TwitchHandler
         }
 
         return queued;
+    }
+
+    /// <summary>
+    /// The requester's Twitch profile for the queue entry. Returns null when the lookup fails:
+    /// by then the song is already in the player's queue, so a failed lookup must not stop
+    /// the queue upload and the chat reply.
+    /// </summary>
+    private static async Task<SimpleTwitchUser> TryGetRequesterAsync(string userId)
+    {
+        try
+        {
+            GetUsersResponse x = await TwitchApi.Helix.Users.GetUsersAsync([userId], null, Settings.TwitchAccessToken);
+            return x?.Users is { Length: > 0 } ? x.Users[0].ToSimpleUser() : null;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(LogSource.Twitch, $"Requester lookup for user {userId} failed: {ex.Message}");
+            return null;
+        }
     }
 
     public static async Task<WebSocketRequestResult> AddSongFromWebsocket(string trackId, string requester = "")
@@ -1458,20 +1470,49 @@ public static class TwitchHandler
     public static async Task HandleChannelPointSongRequest(bool isBroadcaster, string userId, string userName,
         string userInput, string channel, string rewardId, string redemptionId)
     {
+        try
+        {
+            await HandleChannelPointSongRequestCore(isBroadcaster, userId, userName, userInput, channel, rewardId,
+                redemptionId);
+        }
+        catch (Exception ex)
+        {
+            // Without this the exception ends up in the EventSub client and the viewer
+            // gets no reply and no refund.
+            Logger.Error(LogSource.Songrequest, $"[Reward] Song request by {userName} failed.", ex);
+            try
+            {
+                TwitchRequestUser user = new(channel, userName, userId, userInput, isBroadcaster);
+                await SendChatMessage($"@{userName} Something went wrong with your song request. Please try again.");
+                await CheckAndRefund(Enums.SongRequestSource.Reward, new RewardInfo
+                {
+                    Channel = channel,
+                    RedemptionId = redemptionId,
+                    RewardId = rewardId
+                }, Enums.RefundCondition.SongAddedButError, user);
+            }
+            catch (Exception inner)
+            {
+                Logger.Error(LogSource.Songrequest, "[Reward] Could not report the failed song request.", inner);
+            }
+        }
+    }
+
+    private static async Task HandleChannelPointSongRequestCore(bool isBroadcaster, string userId, string userName,
+        string userInput, string channel, string rewardId, string redemptionId)
+    {
         NotifySpotifyRelatedActivity();
         userInput = NormalizeRequestInput(userInput);
 
-        if (GlobalObjects.TwitchUsers.Count == 0)
-        {
-            await RunTwitchUserSync();
-        }
-
         TwitchUser existingUser = GlobalObjects.TwitchUsers.FirstOrDefault(o => o.UserId == userId);
+
+        // The background sync has not seen this user yet: fetch their roles directly
+        // instead of syncing the whole chat.
+        if (existingUser == null)
+            await RefreshRolesForUserAsync(userId);
+
         List<int> userLevels = await GetUserLevels(userId, Settings.TwitchUser.Id);
-        int subtier = int.Parse(GlobalObjects.Subscribers.Where(s => s.UserId == userId)
-            // Helix tier is a string like "1000"/"2000"/"3000"
-            .OrderByDescending(s => int.Parse(s.Tier))
-            .FirstOrDefault()?.Tier ?? "0") / 1000;
+        int subtier = GetSubTier(userId);
 
         if (existingUser == null)
         {
@@ -1714,14 +1755,7 @@ public static class TwitchHandler
 
             string length = sr.Duration;
 
-            // Get the Requester Twitch User Object from the api
-            GetUsersResponse x = await TwitchApi.Helix.Users.GetUsersAsync([e.UserId], null, Settings.TwitchAccessToken);
-
-            SimpleTwitchUser requestUser = null;
-            if (x.Users.Length > 0)
-            {
-                requestUser = x.Users[0].ToSimpleUser();
-            }
+            SimpleTwitchUser requestUser = await TryGetRequesterAsync(e.UserId);
 
             RequestObject req = new()
             {
@@ -4741,6 +4775,69 @@ public static class TwitchHandler
         }
     }
 
+    /// <summary>Sub tier (0–3) of a user from the cached subscriber list.</summary>
+    private static int GetSubTier(string userId)
+    {
+        // Helix tier is a string like "1000"/"2000"/"3000"
+        return (GlobalObjects.Subscribers ?? [])
+            .Where(s => s.UserId == userId)
+            .Select(s => ParseTierSafe(s.Tier))
+            .DefaultIfEmpty(0)
+            .Max() / 1000;
+    }
+
+    /// <summary>
+    /// Fetches moderator, VIP and subscriber status for one user and merges it into the
+    /// cached role lists. Used for a user the background sync has not seen yet, so they
+    /// get current roles at the cost of three calls instead of a full chat sync.
+    /// A failed call keeps the cached entry for that role.
+    /// </summary>
+    private static async Task RefreshRolesForUserAsync(string userId)
+    {
+        string broadcasterId = Settings.TwitchUser?.Id;
+        if (TwitchApi == null || string.IsNullOrEmpty(broadcasterId) || string.IsNullOrEmpty(userId))
+            return;
+
+        if (userId == broadcasterId)
+            return;
+
+        List<string> ids = [userId];
+
+        try
+        {
+            Moderator[] mods = (await TwitchApi.Helix.Moderation.GetModeratorsAsync(
+                broadcasterId, ids, 1, null, Settings.TwitchAccessToken))?.Data ?? [];
+            // Replace the list instead of mutating it: the sync and other handlers read it concurrently.
+            GlobalObjects.Moderators = [.. (GlobalObjects.Moderators ?? []).Where(m => m.UserId != userId), .. mods];
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(LogSource.Twitch, $"Moderator lookup for user {userId} failed: {ex.Message}");
+        }
+
+        try
+        {
+            ChannelVIPsResponseModel[] vips = (await TwitchApi.Helix.Channels.GetVIPsAsync(
+                broadcasterId, ids, 1, null, Settings.TwitchAccessToken))?.Data ?? [];
+            GlobalObjects.Vips = [.. (GlobalObjects.Vips ?? []).Where(v => v.UserId != userId), .. vips];
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(LogSource.Twitch, $"VIP lookup for user {userId} failed: {ex.Message}");
+        }
+
+        try
+        {
+            Subscription[] subs = (await TwitchApi.Helix.Subscriptions.GetUserSubscriptionsAsync(
+                broadcasterId, ids, Settings.TwitchAccessToken))?.Data ?? [];
+            GlobalObjects.Subscribers = [.. (GlobalObjects.Subscribers ?? []).Where(s => s.UserId != userId), .. subs];
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(LogSource.Twitch, $"Subscriber lookup for user {userId} failed: {ex.Message}");
+        }
+    }
+
     private static async Task<List<int>> GetUserLevels(
         string userId,
         string broadcasterId,
@@ -4766,7 +4863,7 @@ public static class TwitchHandler
 
             Subscription sub = GlobalObjects.Subscribers
                 .Where(s => s.UserId == userId)
-                .OrderByDescending(s => int.Parse(s.Tier))
+                .OrderByDescending(s => ParseTierSafe(s.Tier))
                 .FirstOrDefault();
 
             if (sub?.Tier == "2000")

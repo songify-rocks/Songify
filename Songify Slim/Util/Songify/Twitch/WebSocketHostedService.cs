@@ -651,28 +651,36 @@ namespace Songify_Slim.Util.Songify.Twitch
 
             Logger.Info(LogSource.Twitch, $"{eventData.UserName} redeemed {eventData.Reward.Title}");
 
-            if (Settings.TwRewardId.Any(id => id == eventData.Reward.Id) &&
-                Settings.TwSrReward)
+            try
             {
-                await TwitchHandler.RunTwitchUserSync();
-                Logger.Info(LogSource.Twitch, $"Redeem: {eventData.Reward.Title} by {eventData.UserName}");
+                if (Settings.TwRewardId.Any(id => id == eventData.Reward.Id) &&
+                    Settings.TwSrReward)
+                {
+                    // No full user sync here: it made one follower call per chatter on every
+                    // redemption and ran into the Helix rate limit. The handler looks up
+                    // unknown users on its own.
+                    await TwitchHandler.HandleChannelPointSongRequest(
+                        isBroadcaster: eventData.UserId == eventData.BroadcasterUserId,
+                        userId: eventData.UserId,
+                        userName: eventData.UserName,
+                        userInput: eventData.UserInput,
+                        channel: eventData.BroadcasterUserLogin,
+                        rewardId: eventData.Reward.Id,
+                        redemptionId: eventData.Id
+                    );
+                }
 
-                await TwitchHandler.HandleChannelPointSongRequest(
-                    isBroadcaster: eventData.UserId == eventData.BroadcasterUserId,
-                    userId: eventData.UserId,
-                    userName: eventData.UserName,
-                    userInput: eventData.UserInput,
-                    channel: eventData.BroadcasterUserLogin,
-                    rewardId: eventData.Reward.Id,
-                    redemptionId: eventData.Id
-                );
+                if (Settings.TwRewardSkipId.Any(id => id == eventData.Reward.Id))
+                    await TwitchHandler.HandleSkipReward(eventData.Id, eventData.Reward.Id, eventData.UserName);
+
+                if (Settings.TwRewardSkipPoll.Any(id => id == eventData.Reward.Id))
+                    await TwitchHandler.StartSkipPoll(eventData.Id, eventData.Reward.Id);
             }
-
-            if (Settings.TwRewardSkipId.Any(id => id == eventData.Reward.Id))
-                await TwitchHandler.HandleSkipReward(eventData.Id, eventData.Reward.Id, eventData.UserName);
-
-            if (Settings.TwRewardSkipPoll.Any(id => id == eventData.Reward.Id))
-                await TwitchHandler.StartSkipPoll(eventData.Id, eventData.Reward.Id);
+            catch (Exception ex)
+            {
+                Logger.Error(LogSource.Twitch,
+                    $"Handling redemption '{eventData.Reward.Title}' by {eventData.UserName} failed.", ex);
+            }
         }
 
         private async Task OnUnknownEventSubNotification(object sender, UnknownEventSubNotificationArgs e)
