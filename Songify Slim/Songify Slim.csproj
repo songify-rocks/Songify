@@ -173,7 +173,7 @@
     </PackageReference>
     <PackageReference Include="WPF-UI.Tray" Version="4.3.0" />
     <PackageReference Include="YamlDotNet">
-      <Version>18.1.1</Version>
+      <Version>18.1.2</Version>
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
