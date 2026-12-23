@@ -1,0 +1,88 @@
+<UserControl
+    x:Class="Songify_Slim.UserControls.UcTwitchAccount"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    SizeChanged="OnSizeChanged">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel x:Name="PnlIdentity">
+            <Border
+                Width="52"
+                Height="52"
+                Margin="0,0,12,0"
+                VerticalAlignment="Center"
+                BorderBrush="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                BorderThickness="2"
+                CornerRadius="26">
+                <Border.Background>
+                    <ImageBrush x:Name="ImgProfile" Stretch="UniformToFill" />
+                </Border.Background>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock
+                    x:Name="TxtRole"
+                    FontSize="11"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock
+                    x:Name="TxtName"
+                    FontSize="14"
+                    FontWeight="SemiBold"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    x:Name="TxtStatus"
+                    FontSize="12"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </DockPanel>
+
+        <StackPanel
+            x:Name="PnlActions"
+            Grid.Column="1"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            Orientation="Horizontal"
+            SizeChanged="OnSizeChanged">
+            <ui:Button
+                x:Name="BtnManualLogin"
+                Margin="0,0,8,0"
+                Appearance="Transparent"
+                Click="BtnManualLogin_Click"
+                Content="{DynamicResource menu_twitch_doesnt_work}" />
+            <ui:Button
+                x:Name="BtnLogin"
+                Click="BtnLogin_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Viewbox
+                        Width="15"
+                        Height="15"
+                        VerticalAlignment="Center">
+                        <Path
+                            Data="{StaticResource IconTwitchGeometry}"
+                            Fill="{StaticResource BrandTwitchBrush}"
+                            Stretch="Uniform" />
+                    </Viewbox>
+                    <TextBlock
+                        Margin="6,0,0,0"
+                        VerticalAlignment="Center"
+                        Text="{DynamicResource menu_twitch_login}" />
+                </StackPanel>
+            </ui:Button>
+            <ui:Button
+                x:Name="BtnLogout"
+                Margin="8,0,0,0"
+                Click="BtnLogout_Click"
+                Content="{DynamicResource window_settings_twitch_logout}"
+                Icon="{ui:SymbolIcon SignOut24}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -277,6 +277,7 @@
                     Grid.Column="0"
                     Grid.ColumnSpan="2"
                     Margin="0,6,0,0"
+                    GotFocus="Response_OnGotFocus"
                     MaxLines="10"
                     TextChanged="TbResponse_OnTextChanged" />
 
@@ -310,6 +311,7 @@
                     <TextBox
                         x:Name="TbVolSetResponse"
                         Margin="0,6,0,0"
+                        GotFocus="Response_OnGotFocus"
                         TextChanged="TbVolSetResponse_OnTextChanged" />
                 </StackPanel>
 

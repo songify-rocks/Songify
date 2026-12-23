@@ -3602,4 +3602,90 @@ Do you want to delete your local song history too? This removes the songs of all
   <data name="window_settings_ws_activity_hint" xml:space="preserve">
     <value>The last 100 messages Songify received and its answers, newest first. Passwords are hidden.</value>
   </data>
+  <data name="window_settings_chat_reminder" xml:space="preserve">
+    <value>Chat reminder</value>
+    <comment>Context: Section header in Settings, Twitch chat.</comment>
+  </data>
+  <data name="window_settings_chat_reminder_enable" xml:space="preserve">
+    <value>Regularly post a reminder in chat</value>
+    <comment>Context: Toggle in Settings, Twitch chat.</comment>
+  </data>
+  <data name="window_settings_chat_reminder_only_live" xml:space="preserve">
+    <value>Only while the stream is live</value>
+  </data>
+  <data name="window_settings_chat_reminder_message" xml:space="preserve">
+    <value>Message</value>
+    <comment>Context: Label for the reminder text box in Settings, Twitch chat.</comment>
+  </data>
+  <data name="window_settings_chat_reminder_interval" xml:space="preserve">
+    <value>Interval (minutes)</value>
+    <comment>Context: Label for the time between two reminders in Settings, Twitch chat.</comment>
+  </data>
+  <data name="window_settings_chat_reminder_min_messages" xml:space="preserve">
+    <value>Minimum chat messages since the last reminder (0 = off)</value>
+    <comment>Context: Label for a number box in Settings, Twitch chat.</comment>
+  </data>
+  <data name="window_settings_chat_reminder_hint" xml:space="preserve">
+    <value>You can use placeholders for the current song, such as {song}, {artist} and {title}. If chat is too quiet, the reminder waits until enough messages have been written. Messages from the chat bot account and ignored users do not count.</value>
+    <comment>Context: Help text below the reminder options in Settings, Twitch chat.</comment>
+  </data>
+  <data name="window_responseparams_for" xml:space="preserve">
+    <value>Parameters for: {0}</value>
+    <comment>Context: Header in the response parameters dialog. {0} is the message or command being edited.</comment>
+  </data>
+  <data name="window_responseparams_show_all" xml:space="preserve">
+    <value>Show all</value>
+    <comment>Context: Button in the response parameters dialog, removes the filter for the current message.</comment>
+  </data>
+  <data name="window_responseparams_not_sent" xml:space="preserve">
+    <value>Songify does not send this message at the moment.</value>
+    <comment>Context: Hint in the response parameters dialog for a message that is not used.</comment>
+  </data>
+  <data name="param_title_description" xml:space="preserve">
+    <value>Title of the current song or song request</value>
+    <comment>Context: Description of {title}.</comment>
+  </data>
+  <data name="param_position_description" xml:space="preserve">
+    <value>Position of the song in the queue</value>
+    <comment>Context: Description of {pos}.</comment>
+  </data>
+  <data name="param_playlist_description" xml:space="preserve">
+    <value>Name of the playlist the song was added to</value>
+    <comment>Context: Description of {playlist}.</comment>
+  </data>
+  <data name="param_state_description" xml:space="preserve">
+    <value>Whether song requests are now enabled or disabled</value>
+    <comment>Context: Description of {state}.</comment>
+  </data>
+  <data name="param_volume_description" xml:space="preserve">
+    <value>Volume in percent</value>
+    <comment>Context: Description of {vol}.</comment>
+  </data>
+  <data name="window_settings_nav_chat" xml:space="preserve">
+    <value>Chat</value>
+  </data>
+  <data name="window_settings_tab_announcements" xml:space="preserve">
+    <value>Announcements</value>
+  </data>
+  <data name="window_settings_tab_filtering" xml:space="preserve">
+    <value>Filtering</value>
+  </data>
+  <data name="window_settings_connection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="window_settings_song_announcements" xml:space="preserve">
+    <value>Song announcements</value>
+  </data>
+  <data name="window_botresponses_group_rejected" xml:space="preserve">
+    <value>Rejected songs</value>
+  </data>
+  <data name="window_settings_twitch_main_hint" xml:space="preserve">
+    <value>Needed for song requests, rewards and chat.</value>
+  </data>
+  <data name="window_settings_twitch_bot_hint" xml:space="preserve">
+    <value>Optional. Can post in chat instead of the broadcaster.</value>
+  </data>
+  <data name="window_settings_twitch_login_expired" xml:space="preserve">
+    <value>Login expired. Please log in again.</value>
+  </data>
 </root>

@@ -148,6 +148,7 @@ namespace Songify_Slim.Util.Songify.Twitch
             _started = true;
             _isStopping = false;
 
+            ChatReminder.Start();
             Logger.Info(LogSource.Twitch, "EventSub connecting...");
             await _eventSubWebsocketClient.ConnectAsync();
         }
@@ -155,6 +156,7 @@ namespace Songify_Slim.Util.Songify.Twitch
         public async Task StopAsync(CancellationToken cancellationToken)
         {
             _isStopping = true;
+            ChatReminder.Stop();
             Logger.Info(LogSource.Twitch, "EventSub stopping...");
 
             try
@@ -734,6 +736,7 @@ namespace Songify_Slim.Util.Songify.Twitch
             ChannelChatMessage chatMsg = e.Payload.Event;
 
             GlobalObjects.messagesSinceLastAnnounce++;
+            ChatReminder.CountMessage(chatMsg);
 
             if (!chatMsg.Message.Text.StartsWith("!"))
                 return Task.CompletedTask;
@@ -743,7 +746,7 @@ namespace Songify_Slim.Util.Songify.Twitch
                 chatMsg.SourceBroadcasterUserId != Settings.TwitchUser.Id)
                 return Task.CompletedTask;
 
-            if (TwitchChatIgnore.ShouldIgnore(chatMsg))
+            if (TwitchChatIgnore.ShouldIgnore(chatMsg) || ChatReminder.IsOwnReminder(chatMsg))
                 return Task.CompletedTask;
 
             TwitchHandler.ExecuteChatCommand(chatMsg);

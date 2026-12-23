@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Songify_Slim.Models;
+using Songify_Slim.Models.Placeholders;
 using Songify_Slim.Models.Twitch;
 using Songify_Slim.Util.Configuration;
 using Songify_Slim.Util.General;
@@ -461,6 +462,13 @@ namespace Songify_Slim.UserControls
             Settings.UpdateCommand(Command);
             UpdateUi();
             UpdateUserLevelbadges();
+        }
+
+        private void Response_OnGotFocus(object sender, RoutedEventArgs e)
+        {
+            if (Command == null)
+                return;
+            PlaceholderHelp.SetMessage($"!{Command.Trigger?.TrimStart('!')}", PlaceholderSets.ForCommand(Command.CommandType));
         }
 
         private async void TbResponse_OnTextChanged(object sender, TextChangedEventArgs e)

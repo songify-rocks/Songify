@@ -37,30 +37,29 @@ Settings are organized in tabs. Names may differ slightly when the UI is transla
 
 ---
 
-## Integration (Twitch)
+## Twitch: Accounts
 
 - **Login with Twitch** — OAuth for API features (rewards, stream state, etc.).
 - **Account name, OAuth token, channel** — Bot identity and channel to join.
 - **Autoconnect** — Connect bot when Songify starts.
-- **Announce song to chat** — Post track info when the song changes.
 - **Limit to live stream** — Bot/features only when you are live (requires Twitch API).
 
 ---
 
-## Rewards
+## Twitch: Rewards
 
 - Select **channel point rewards**, refresh list, create rewards via Songify (needed for refund integration).
 - **Refund conditions** — When to refund channel points automatically.
 
 ---
 
-## Polls
+## Twitch: Polls
 
 Configure Twitch polls integration (when available in your build).
 
 ---
 
-## Song requests
+## Twitch: Song requests
 
 - Enable **channel point** requests and/or **command** requests.
 - **Queue** — Clear on startup, user level, max requests per user, cooldown, max song length.
@@ -68,10 +67,35 @@ Configure Twitch polls integration (when available in your build).
 
 ---
 
-## Bot commands & Bot responses
+## Chat: Commands
 
-- **Commands** — Enable/disable commands, change triggers (no spaces in triggers).
-- **Responses** — Templates with placeholders like `{user}`, `{artist}`, `{title}` (varies per response).
+- Enable/disable commands, change triggers (no spaces in triggers).
+- **Reply in chat when a disabled command is used** — The text is the "Command disabled" response.
+
+---
+
+## Chat: Responses
+
+Templates with placeholders like `{user}`, `{artist}`, `{title}` (varies per response), grouped by what they belong to:
+
+- **Song requests** — Song added, no song given, nothing found.
+- **Rejected songs** — Already in queue, queue limit reached, too long, blocked, explicit.
+- **Commands** — User level too low, command disabled, cooldowns.
+- **Channel points** — User level too low for the reward, refund.
+
+---
+
+## Chat: Announcements
+
+- **Announce song to chat** — Post track info when the song changes.
+- **Chat reminder** — Regularly post your own message (e.g. how to use `!ssr`). By default only while you are live; turn off **Only while the stream is live** to post offline too. Placeholders for the current song, such as `{song}`, work here. Set the interval in minutes and, optionally, how many chat messages must be written between two reminders (`0` = no minimum). Messages from the chat bot account and ignored users do not count.
+
+---
+
+## Chat: Filtering
+
+- **Ignored chat users** — Commands from these names are skipped.
+- **Listen to chat commands from shared chat** — Also accept commands from the other channels in a shared chat.
 
 ---
 

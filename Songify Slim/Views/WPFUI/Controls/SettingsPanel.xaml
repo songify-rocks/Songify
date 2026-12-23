@@ -78,7 +78,7 @@
                 Header="{DynamicResource window_settings_tab_system}"
                 Tag="System">
                 <ScrollViewer Padding="0,0,4,0">
-                    <StackPanel MaxWidth="720" Margin="0,0,15,12">
+                    <StackPanel Margin="0,0,15,12" HorizontalAlignment="Stretch">
                         <!--  Language  -->
                         <ui:Card Margin="0,0,0,12" Padding="16">
                             <Grid>
@@ -212,7 +212,7 @@
                 Header="{DynamicResource window_settings_tab_appearance}"
                 Tag="Appearance">
                 <ScrollViewer Padding="0,0,4,0">
-                    <StackPanel MaxWidth="720" Margin="0,0,15,12">
+                    <StackPanel VerticalAlignment="Stretch" Margin="0,0,15,12">
                         <ui:Card Margin="0,0,0,12" Padding="16">
                             <StackPanel>
                                 <Grid Margin="0,0,0,12">
@@ -488,7 +488,7 @@
                 Header="{DynamicResource window_settings_tab_output}"
                 Tag="Output">
                 <ScrollViewer Padding="0,0,15,0">
-                    <StackPanel MaxWidth="720" Margin="0,0,0,12">
+                    <StackPanel HorizontalAlignment="Stretch" Margin="0,0,0,12">
                         <!--  Directory  -->
                         <ui:Card Margin="0,0,0,12" Padding="16">
                             <StackPanel>
@@ -814,11 +814,11 @@
             </TabItem>
             <TabItem
                 x:Name="TabItemTwitch"
-                d:Header="{x:Static local:Resources.window_settings_tab_integration}"
-                Header="{DynamicResource window_settings_tab_integration}"
+                d:Header="{x:Static local:Resources.window_settings_tab_accounts}"
+                Header="{DynamicResource window_settings_tab_accounts}"
                 Tag="Twitch">
                 <ScrollViewer Padding="0,0,4,0">
-                    <StackPanel MaxWidth="720" Margin="0,0,15,12">
+                    <StackPanel HorizontalAlignment="Stretch" Margin="0,0,15,12">
                         <!--  Accounts  -->
                         <ui:Card Margin="0,0,0,12" Padding="16">
                             <StackPanel>
@@ -835,274 +835,22 @@
                                     Text="{DynamicResource window_settings_accounts_hint}"
                                     TextWrapping="Wrap" />
 
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="16" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-
-                                    <!--  Main  -->
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock
-                                            Margin="0,0,0,8"
-                                            FontSize="12"
-                                            FontWeight="SemiBold"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Text="{DynamicResource window_settings_broadcaster}" />
-                                        <DockPanel x:Name="PnlTwich" Margin="0,0,0,12">
-                                            <Border
-                                                Width="60"
-                                                Height="60"
-                                                VerticalAlignment="Center"
-                                                BorderBrush="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                                                BorderThickness="3"
-                                                ClipToBounds="True"
-                                                CornerRadius="30">
-                                                <Border.Background>
-                                                    <ImageBrush
-                                                        x:Name="ImgTwitchProfile"
-                                                        ImageSource="/Resources/songify.ico"
-                                                        Stretch="UniformToFill" />
-                                                </Border.Background>
-                                            </Border>
-                                            <StackPanel
-                                                Margin="12,0,0,0"
-                                                VerticalAlignment="Center"
-                                                DockPanel.Dock="Right">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Label
-                                                        x:Name="LblTwitchName"
-                                                        Margin="0"
-                                                        Padding="0"
-                                                        VerticalAlignment="Center"
-                                                        d:Content="{x:Static local:Resources.window_settings_integration_twitch_account}"
-                                                        Content="{DynamicResource window_settings_integration_twitch_account}"
-                                                        Tag="main" />
-                                                    <Button
-                                                        x:Name="BtnTwitchLogout"
-                                                        Margin="10,0,0,0"
-                                                        VerticalAlignment="Center"
-                                                        d:ToolTip="{x:Static local:Resources.window_settings_twitch_logout}"
-                                                        Click="BtnTwitchLogout_OnClick"
-                                                        Tag="Main"
-                                                        ToolTip="{DynamicResource window_settings_twitch_logout}">
-                                                        <Button.Style>
-                                                            <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding ElementName=BtnLogInTwitch, Path=Visibility}" Value="Collapsed">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding ElementName=BtnLogInTwitch, Path=Visibility}" Value="Visible">
-                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Button.Style>
-                                                        <ui:SymbolIcon
-                                                            Width="15"
-                                                            Height="15"
-                                                            Symbol="SignOut24" />
-                                                    </Button>
-                                                    <Button
-                                                        x:Name="BtnTwitchRefreshMain"
-                                                        Margin="6,0,0,0"
-                                                        VerticalAlignment="Center"
-                                                        d:ToolTip="{x:Static local:Resources.window_settings_twitch_refresh}"
-                                                        Click="BtnLogInTwitch_Click"
-                                                        Tag="Main"
-                                                        ToolTip="{DynamicResource window_settings_twitch_refresh}">
-                                                        <Button.Style>
-                                                            <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding ElementName=BtnLogInTwitch, Path=Visibility}" Value="Collapsed">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding ElementName=BtnLogInTwitch, Path=Visibility}" Value="Visible">
-                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Button.Style>
-                                                        <ui:SymbolIcon
-                                                            Width="16"
-                                                            Height="16"
-                                                            Symbol="ArrowSync24" />
-                                                    </Button>
-                                                </StackPanel>
-                                                <Label
-                                                    x:Name="LblMainExpiry"
-                                                    Margin="0,2,0,0"
-                                                    Padding="0"
-                                                    Content="{DynamicResource window_settings_expires_on}"
-                                                    FontSize="10" />
-                                            </StackPanel>
-                                        </DockPanel>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button
-                                                x:Name="BtnLogInTwitch"
-                                                MinWidth="150"
-                                                Margin="0,0,8,0"
-                                                Click="BtnLogInTwitch_Click"
-                                                Visibility="Visible">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Viewbox
-                                                        Width="15"
-                                                        Height="15"
-                                                        VerticalAlignment="Center">
-                                                        <Path
-                                                            Data="{StaticResource IconTwitchGeometry}"
-                                                            Fill="{StaticResource BrandTwitchBrush}"
-                                                            Stretch="Uniform" />
-                                                    </Viewbox>
-                                                    <TextBlock
-                                                        Margin="6,0,0,0"
-                                                        VerticalAlignment="Center"
-                                                        d:Text="{x:Static local:Resources.menu_twitch_login}"
-                                                        Text="{DynamicResource menu_twitch_login}" />
-                                                </StackPanel>
-                                            </Button>
-                                            <Button
-                                                x:Name="BtnLogInTwitchAlt"
-                                                Click="BtnLogInTwitchAlt_Click"
-                                                Tag="main">
-                                                <TextBlock d:Text="{x:Static local:Resources.menu_twitch_doesnt_work}" Text="{DynamicResource menu_twitch_doesnt_work}" />
-                                            </Button>
-                                        </StackPanel>
-                                    </StackPanel>
-
-                                    <!--  Bot  -->
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock
-                                            Margin="0,0,0,8"
-                                            FontSize="12"
-                                            FontWeight="SemiBold"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Text="{DynamicResource window_settings_bot}" />
-                                        <DockPanel x:Name="PnlTwichBot" Margin="0,0,0,12">
-                                            <Border
-                                                Width="60"
-                                                Height="60"
-                                                VerticalAlignment="Center"
-                                                BorderBrush="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                                                BorderThickness="3"
-                                                ClipToBounds="True"
-                                                CornerRadius="30">
-                                                <Border.Background>
-                                                    <ImageBrush
-                                                        x:Name="ImgTwitchBotProfile"
-                                                        ImageSource="/Resources/songify.ico"
-                                                        Stretch="UniformToFill" />
-                                                </Border.Background>
-                                            </Border>
-                                            <StackPanel
-                                                Margin="12,0,0,0"
-                                                VerticalAlignment="Center"
-                                                DockPanel.Dock="Right">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Label
-                                                        x:Name="LblTwitchBotName"
-                                                        Margin="0"
-                                                        Padding="0"
-                                                        VerticalAlignment="Center"
-                                                        d:Content="{x:Static local:Resources.window_settings_twitch_bot}"
-                                                        Content="{DynamicResource window_settings_twitch_bot}"
-                                                        Tag="bot" />
-                                                    <Button
-                                                        x:Name="BtnTwitchBotLogout"
-                                                        Margin="10,0,0,0"
-                                                        VerticalAlignment="Center"
-                                                        d:ToolTip="{x:Static local:Resources.window_settings_twitch_logout}"
-                                                        Click="BtnTwitchLogout_OnClick"
-                                                        Tag="Bot"
-                                                        ToolTip="{DynamicResource window_settings_twitch_logout}">
-                                                        <Button.Style>
-                                                            <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding ElementName=BtnLogInTwitchBot, Path=Visibility}" Value="Collapsed">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding ElementName=BtnLogInTwitchBot, Path=Visibility}" Value="Visible">
-                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Button.Style>
-                                                        <ui:SymbolIcon
-                                                            Width="15"
-                                                            Height="15"
-                                                            Symbol="SignOut24" />
-                                                    </Button>
-                                                    <Button
-                                                        x:Name="BtnTwitchRefreshBot"
-                                                        Margin="6,0,0,0"
-                                                        VerticalAlignment="Center"
-                                                        d:ToolTip="{x:Static local:Resources.window_settings_twitch_refresh}"
-                                                        Click="BtnLogInTwitchBot_OnClick"
-                                                        Tag="Bot"
-                                                        ToolTip="{DynamicResource window_settings_twitch_refresh}">
-                                                        <Button.Style>
-                                                            <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding ElementName=BtnLogInTwitchBot, Path=Visibility}" Value="Collapsed">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding ElementName=BtnLogInTwitchBot, Path=Visibility}" Value="Visible">
-                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Button.Style>
-                                                        <ui:SymbolIcon
-                                                            Width="16"
-                                                            Height="16"
-                                                            Symbol="ArrowSync24" />
-                                                    </Button>
-                                                </StackPanel>
-                                                <Label
-                                                    x:Name="LblBotExpiry"
-                                                    Margin="0,2,0,0"
-                                                    Padding="0"
-                                                    Content="{DynamicResource window_settings_expires_on}"
-                                                    FontSize="10" />
-                                            </StackPanel>
-                                        </DockPanel>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button
-                                                x:Name="BtnLogInTwitchBot"
-                                                MinWidth="150"
-                                                Margin="0,0,8,0"
-                                                Click="BtnLogInTwitchBot_OnClick">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Viewbox
-                                                        Width="15"
-                                                        Height="15"
-                                                        VerticalAlignment="Center">
-                                                        <Path
-                                                            Data="{StaticResource IconTwitchGeometry}"
-                                                            Fill="{StaticResource BrandTwitchBrush}"
-                                                            Stretch="Uniform" />
-                                                    </Viewbox>
-                                                    <TextBlock
-                                                        Margin="6,0,0,0"
-                                                        VerticalAlignment="Center"
-                                                        d:Text="{x:Static local:Resources.menu_twitch_login}"
-                                                        Text="{DynamicResource menu_twitch_login}" />
-                                                </StackPanel>
-                                            </Button>
-                                            <Button
-                                                x:Name="BtnLogInTwitchAltBot"
-                                                Click="BtnLogInTwitchAlt_Click"
-                                                Tag="bot">
-                                                <TextBlock d:Text="{x:Static local:Resources.menu_twitch_doesnt_work}" Text="{DynamicResource menu_twitch_doesnt_work}" />
-                                            </Button>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Grid>
+                                <userControls:UcTwitchAccount
+                                    x:Name="TwitchAccountMain"
+                                    Account="Main"
+                                    LoginClick="BtnLogInTwitch_Click"
+                                    LogoutClick="BtnTwitchLogout_OnClick"
+                                    ManualLoginClick="BtnLogInTwitchAlt_Click" />
+                                <Border
+                                    Margin="0,12"
+                                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                                    BorderThickness="0,1,0,0" />
+                                <userControls:UcTwitchAccount
+                                    x:Name="TwitchAccountBot"
+                                    Account="Bot"
+                                    LoginClick="BtnLogInTwitchBot_OnClick"
+                                    LogoutClick="BtnTwitchLogout_OnClick"
+                                    ManualLoginClick="BtnLogInTwitchAlt_Click" />
                             </StackPanel>
                         </ui:Card>
 
@@ -1198,7 +946,7 @@
                             </StackPanel>
                         </ui:Card>
 
-                        <!--  Connection &amp; chat  -->
+                        <!--  Connection  -->
                         <ui:Card Padding="16">
                             <StackPanel>
                                 <TextBlock
@@ -1206,7 +954,7 @@
                                     FontSize="14"
                                     FontWeight="SemiBold"
                                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                    Text="{DynamicResource window_settings_connection_chat}" />
+                                    Text="{DynamicResource window_settings_connection}" />
                                 <ui:ToggleSwitch
                                     x:Name="ChbxTwAutoconnect"
                                     Margin="0,0,0,8"
@@ -1214,36 +962,6 @@
                                     Checked="Chbx_TwAutoconnect_Checked"
                                     Content="{DynamicResource window_settings_integration_autoconnect}"
                                     Unchecked="Chbx_TwAutoconnect_Checked" />
-                                <ui:ToggleSwitch
-                                    x:Name="TglAnnounceInChat"
-                                    Margin="0,0,0,8"
-                                    d:Content="{x:Static local:Resources.window_settings_integration_auto_announce}"
-                                    Checked="Tgl_AnnounceInChat_Toggled"
-                                    Content="{DynamicResource window_settings_integration_auto_announce}"
-                                    Unchecked="Tgl_AnnounceInChat_Toggled" />
-                                <StackPanel HorizontalAlignment="Stretch" Orientation="Horizontal">
-                                    <StackPanel.Style>
-                                        <Style TargetType="StackPanel">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsChecked, ElementName=TglAnnounceInChat}" Value="True">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </StackPanel.Style>
-                                    <TextBlock
-                                        Margin="0,0,8,0"
-                                        VerticalAlignment="Center"
-                                        Text="{DynamicResource window_settings_integration_min_msg_for_announce}" />
-                                    <ui:NumberBox
-                                        x:Name="Nb_MinimumMessagesBetweenAnnounces"
-                                        MinWidth="130"
-                                        HorizontalAlignment="Right"
-                                        ClearButtonEnabled="False"
-                                        Minimum="0"
-                                        ValueChanged="MinimumMessagesBetweenAnnounces_ValueChanged" />
-                                </StackPanel>
                                 <ui:ToggleSwitch
                                     x:Name="TglOnlyWorkWhenLive"
                                     Margin="0,0,0,8"
@@ -1270,112 +988,6 @@
                                             TextWrapping="Wrap" />
                                     </ui:ToggleSwitch.Content>
                                 </ui:ToggleSwitch>
-                                <ui:ToggleSwitch
-                                    x:Name="TglReplyWhenCommandDisabled"
-                                    Margin="0,0,0,8"
-                                    Checked="Tgl_ReplyWhenCommandDisabled_Toggled"
-                                    Unchecked="Tgl_ReplyWhenCommandDisabled_Toggled">
-                                    <ui:ToggleSwitch.Content>
-                                        <TextBlock
-                                            d:Text="{x:Static local:Resources.window_settings_integration_reply_disabled_command}"
-                                            Text="{DynamicResource window_settings_integration_reply_disabled_command}"
-                                            TextWrapping="Wrap" />
-                                    </ui:ToggleSwitch.Content>
-                                </ui:ToggleSwitch>
-                                <ui:ToggleSwitch
-                                    x:Name="TglSharedChat"
-                                    Margin="0,0,0,8"
-                                    d:ToolTip="{x:Static local:Resources.window_settings_shared_chat_tooltip}"
-                                    Checked="Tgl_SharedChat_Toggled"
-                                    ToolTip="{DynamicResource window_settings_shared_chat_tooltip}"
-                                    Unchecked="Tgl_SharedChat_Toggled">
-                                    <ui:ToggleSwitch.Content>
-                                        <TextBlock
-                                            d:Text="{x:Static local:Resources.window_settings_integration_stream_shared_chat}"
-                                            Text="{DynamicResource window_settings_integration_stream_shared_chat}"
-                                            TextWrapping="Wrap" />
-                                    </ui:ToggleSwitch.Content>
-                                </ui:ToggleSwitch>
-                                <TextBlock
-                                    Margin="0,8,0,4"
-                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                    Text="{DynamicResource window_settings_ignore_bot_messages}"
-                                    TextWrapping="Wrap" />
-                                <TextBlock
-                                    Margin="0,0,0,8"
-                                    FontSize="12"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{DynamicResource window_settings_ignore_bot_messages_hint}"
-                                    TextWrapping="Wrap" />
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <ui:TextBox
-                                        x:Name="TbIgnoreChatUser"
-                                        Margin="0,0,8,0"
-                                        Icon="{ui:SymbolIcon Person28}"
-                                        PlaceholderText="{DynamicResource window_settings_ignore_bot_placeholder}"
-                                        PreviewKeyDown="TbIgnoreChatUser_OnPreviewKeyDown" />
-                                    <ui:Button
-                                        Grid.Column="1"
-                                        Appearance="Secondary"
-                                        Click="BtnAddIgnoredChatUser_Click"
-                                        Content="{DynamicResource common_add}"
-                                        Icon="{ui:SymbolIcon Add24}" />
-                                </Grid>
-                                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-                                    <ui:Button
-                                        Margin="0,0,8,0"
-                                        Appearance="Secondary"
-                                        Click="BtnAddKnownBots_Click"
-                                        Content="{DynamicResource window_settings_ignore_add_known_bots}"
-                                        Icon="{ui:SymbolIcon Bot24}" />
-                                    <ui:Button
-                                        x:Name="BtnRemoveAllIgnoredChatUsers"
-                                        Appearance="Secondary"
-                                        Click="BtnRemoveAllIgnoredChatUsers_Click"
-                                        Content="{DynamicResource window_settings_ignore_remove_all}"
-                                        Icon="{ui:SymbolIcon Delete24}"
-                                        IsEnabled="False" />
-                                </StackPanel>
-                                <ItemsControl x:Name="IcIgnoredChatUsers" Margin="0,8,0,0">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border
-                                                Margin="0,0,8,8"
-                                                Padding="8,4"
-                                                Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                                CornerRadius="8">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <ui:SymbolIcon
-                                                        Margin="0,0,6,0"
-                                                        VerticalAlignment="Center"
-                                                        FontSize="12"
-                                                        Symbol="Bot24" />
-                                                    <TextBlock
-                                                        Margin="0,0,6,0"
-                                                        VerticalAlignment="Center"
-                                                        Text="{Binding}" />
-                                                    <ui:Button
-                                                        Padding="4"
-                                                        Appearance="Transparent"
-                                                        Click="BtnRemoveIgnoredChatUser_Click"
-                                                        Tag="{Binding}"
-                                                        ToolTip="{DynamicResource common_remove}">
-                                                        <ui:SymbolIcon FontSize="12" Symbol="Dismiss24" />
-                                                    </ui:Button>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
                             </StackPanel>
                         </ui:Card>
                     </StackPanel>
@@ -2697,28 +2309,42 @@
                             Grid.Row="0"
                             Margin="0,0,0,12"
                             Padding="16">
-                            <Grid>
-                                <StackPanel Margin="0,0,200,0">
-                                    <TextBlock
-                                        FontSize="14"
-                                        FontWeight="SemiBold"
-                                        Text="{DynamicResource window_settings_edit_commands_hint}"
-                                        TextWrapping="Wrap" />
-                                    <TextBlock
-                                        Margin="0,4,0,0"
-                                        FontSize="12"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{DynamicResource window_settings_right_click_command_hint}"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Margin="0,0,200,0">
+                                        <TextBlock
+                                            FontSize="14"
+                                            FontWeight="SemiBold"
+                                            Text="{DynamicResource window_settings_edit_commands_hint}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Margin="0,4,0,0"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{DynamicResource window_settings_right_click_command_hint}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch
+                                        x:Name="TglsLongBadgeNames"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Checked="TglsLongBadgeNames_OnToggled"
+                                        Content="{DynamicResource window_settings_long_badge_names}"
+                                        Unchecked="TglsLongBadgeNames_OnToggled" />
+                                </Grid>
                                 <ui:ToggleSwitch
-                                    x:Name="TglsLongBadgeNames"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Checked="TglsLongBadgeNames_OnToggled"
-                                    Content="{DynamicResource window_settings_long_badge_names}"
-                                    Unchecked="TglsLongBadgeNames_OnToggled" />
-                            </Grid>
+                                    x:Name="TglReplyWhenCommandDisabled"
+                                    Margin="0,12,0,0"
+                                    Checked="Tgl_ReplyWhenCommandDisabled_Toggled"
+                                    Unchecked="Tgl_ReplyWhenCommandDisabled_Toggled">
+                                    <ui:ToggleSwitch.Content>
+                                        <TextBlock
+                                            d:Text="{x:Static local:Resources.window_settings_integration_reply_disabled_command}"
+                                            Text="{DynamicResource window_settings_integration_reply_disabled_command}"
+                                            TextWrapping="Wrap" />
+                                    </ui:ToggleSwitch.Content>
+                                </ui:ToggleSwitch>
+                            </StackPanel>
                         </ui:Card>
                         <ScrollViewer Grid.Row="1" Padding="0,0,4,0">
                             <StackPanel
@@ -2778,9 +2404,252 @@
                     </Grid>
                 </Border>
             </TabItem>
+            <TabItem Header="{DynamicResource window_settings_tab_announcements}" Tag="ChatAnnouncements">
+                <ScrollViewer Padding="0,0,4,0">
+                    <StackPanel HorizontalAlignment="Stretch" Margin="0,0,15,12">
+                        <!--  Song announcements  -->
+                        <ui:Card Margin="0,0,0,12" Padding="16">
+                            <StackPanel>
+                                <TextBlock
+                                    Margin="0,0,0,12"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="{DynamicResource window_settings_song_announcements}" />
+                                <ui:ToggleSwitch
+                                    x:Name="TglAnnounceInChat"
+                                    Margin="0,0,0,8"
+                                    d:Content="{x:Static local:Resources.window_settings_integration_auto_announce}"
+                                    Checked="Tgl_AnnounceInChat_Toggled"
+                                    Content="{DynamicResource window_settings_integration_auto_announce}"
+                                    Unchecked="Tgl_AnnounceInChat_Toggled" />
+                                <StackPanel HorizontalAlignment="Stretch" Orientation="Horizontal">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=TglAnnounceInChat}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock
+                                        Margin="0,0,8,0"
+                                        VerticalAlignment="Center"
+                                        Text="{DynamicResource window_settings_integration_min_msg_for_announce}" />
+                                    <ui:NumberBox
+                                        x:Name="Nb_MinimumMessagesBetweenAnnounces"
+                                        MinWidth="130"
+                                        HorizontalAlignment="Right"
+                                        ClearButtonEnabled="False"
+                                        Minimum="0"
+                                        ValueChanged="MinimumMessagesBetweenAnnounces_ValueChanged" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ui:Card>
+
+                        <!--  Chat reminder  -->
+                        <ui:Card Padding="16">
+                            <StackPanel>
+                                <TextBlock
+                                    Margin="0,0,0,12"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="{DynamicResource window_settings_chat_reminder}" />
+                                <ui:ToggleSwitch
+                                    x:Name="TglChatReminder"
+                                    Margin="0,0,0,8"
+                                    Checked="TglChatReminder_Toggled"
+                                    Unchecked="TglChatReminder_Toggled">
+                                    <ui:ToggleSwitch.Content>
+                                        <TextBlock Text="{DynamicResource window_settings_chat_reminder_enable}" TextWrapping="Wrap" />
+                                    </ui:ToggleSwitch.Content>
+                                </ui:ToggleSwitch>
+                                <StackPanel IsEnabled="{Binding IsChecked, ElementName=TglChatReminder}">
+                                    <ui:ToggleSwitch
+                                        x:Name="TglChatReminderOnlyWhenLive"
+                                        Margin="0,0,0,8"
+                                        Checked="TglChatReminderOnlyWhenLive_Toggled"
+                                        Unchecked="TglChatReminderOnlyWhenLive_Toggled">
+                                        <ui:ToggleSwitch.Content>
+                                            <TextBlock Text="{DynamicResource window_settings_chat_reminder_only_live}" TextWrapping="Wrap" />
+                                        </ui:ToggleSwitch.Content>
+                                    </ui:ToggleSwitch>
+                                    <TextBlock Margin="0,0,0,4" Text="{DynamicResource window_settings_chat_reminder_message}" />
+                                    <TextBox
+                                        x:Name="TbChatReminderMessage"
+                                        Margin="0,0,0,8"
+                                        GotFocus="TbChatReminderMessage_GotFocus"
+                                        MaxLength="500"
+                                        TextChanged="TbChatReminderMessage_TextChanged"
+                                        TextWrapping="Wrap" />
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            Text="{DynamicResource window_settings_chat_reminder_interval}"
+                                            TextWrapping="Wrap" />
+                                        <ui:NumberBox
+                                            x:Name="NudChatReminderInterval"
+                                            Grid.Column="1"
+                                            MinWidth="130"
+                                            ClearButtonEnabled="False"
+                                            MaxDecimalPlaces="0"
+                                            Maximum="1440"
+                                            Minimum="1"
+                                            ValueChanged="NudChatReminderInterval_ValueChanged" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            Text="{DynamicResource window_settings_chat_reminder_min_messages}"
+                                            TextWrapping="Wrap" />
+                                        <ui:NumberBox
+                                            x:Name="NudChatReminderMinimumMessages"
+                                            Grid.Column="1"
+                                            MinWidth="130"
+                                            ClearButtonEnabled="False"
+                                            MaxDecimalPlaces="0"
+                                            Maximum="10000"
+                                            Minimum="0"
+                                            ValueChanged="NudChatReminderMinimumMessages_ValueChanged" />
+                                    </Grid>
+                                </StackPanel>
+                                <TextBlock
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{DynamicResource window_settings_chat_reminder_hint}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ui:Card>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{DynamicResource window_settings_tab_filtering}" Tag="ChatFiltering">
+                <ScrollViewer Padding="0,0,4,0">
+                    <StackPanel HorizontalAlignment="Stretch" Margin="0,0,15,12">
+                        <!--  Ignored users  -->
+                        <ui:Card Margin="0,0,0,12" Padding="16">
+                            <StackPanel>
+                                <TextBlock
+                                    Margin="0,0,0,4"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="{DynamicResource window_settings_ignore_bot_messages}" />
+                                <TextBlock
+                                    Margin="0,0,0,8"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{DynamicResource window_settings_ignore_bot_messages_hint}"
+                                    TextWrapping="Wrap" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:TextBox
+                                        x:Name="TbIgnoreChatUser"
+                                        Margin="0,0,8,0"
+                                        Icon="{ui:SymbolIcon Person28}"
+                                        PlaceholderText="{DynamicResource window_settings_ignore_bot_placeholder}"
+                                        PreviewKeyDown="TbIgnoreChatUser_OnPreviewKeyDown" />
+                                    <ui:Button
+                                        Grid.Column="1"
+                                        Appearance="Secondary"
+                                        Click="BtnAddIgnoredChatUser_Click"
+                                        Content="{DynamicResource common_add}"
+                                        Icon="{ui:SymbolIcon Add24}" />
+                                </Grid>
+                                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                    <ui:Button
+                                        Margin="0,0,8,0"
+                                        Appearance="Secondary"
+                                        Click="BtnAddKnownBots_Click"
+                                        Content="{DynamicResource window_settings_ignore_add_known_bots}"
+                                        Icon="{ui:SymbolIcon Bot24}" />
+                                    <ui:Button
+                                        x:Name="BtnRemoveAllIgnoredChatUsers"
+                                        Appearance="Secondary"
+                                        Click="BtnRemoveAllIgnoredChatUsers_Click"
+                                        Content="{DynamicResource window_settings_ignore_remove_all}"
+                                        Icon="{ui:SymbolIcon Delete24}"
+                                        IsEnabled="False" />
+                                </StackPanel>
+                                <ItemsControl x:Name="IcIgnoredChatUsers" Margin="0,8,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border
+                                                Margin="0,0,8,8"
+                                                Padding="8,4"
+                                                Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                                CornerRadius="8">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <ui:SymbolIcon
+                                                        Margin="0,0,6,0"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="12"
+                                                        Symbol="Bot24" />
+                                                    <TextBlock
+                                                        Margin="0,0,6,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="{Binding}" />
+                                                    <ui:Button
+                                                        Padding="4"
+                                                        Appearance="Transparent"
+                                                        Click="BtnRemoveIgnoredChatUser_Click"
+                                                        Tag="{Binding}"
+                                                        ToolTip="{DynamicResource common_remove}">
+                                                        <ui:SymbolIcon FontSize="12" Symbol="Dismiss24" />
+                                                    </ui:Button>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ui:Card>
+
+                        <!--  Shared chat  -->
+                        <ui:Card Padding="16">
+                            <StackPanel>
+                                <ui:ToggleSwitch
+                                    x:Name="TglSharedChat"
+                                    d:ToolTip="{x:Static local:Resources.window_settings_shared_chat_tooltip}"
+                                    Checked="Tgl_SharedChat_Toggled"
+                                    ToolTip="{DynamicResource window_settings_shared_chat_tooltip}"
+                                    Unchecked="Tgl_SharedChat_Toggled">
+                                    <ui:ToggleSwitch.Content>
+                                        <TextBlock
+                                            d:Text="{x:Static local:Resources.window_settings_integration_stream_shared_chat}"
+                                            Text="{DynamicResource window_settings_integration_stream_shared_chat}"
+                                            TextWrapping="Wrap" />
+                                    </ui:ToggleSwitch.Content>
+                                </ui:ToggleSwitch>
+                            </StackPanel>
+                        </ui:Card>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
             <TabItem Header="{DynamicResource window_settings_tab_spotify}" Tag="Spotify">
                 <ScrollViewer Padding="0,0,4,0">
-                    <StackPanel MaxWidth="720" Margin="0,0,15,12">
+                    <StackPanel HorizontalAlignment="Stretch" Margin="0,0,15,12">
                         <ui:Card Margin="0,0,0,12" Padding="16">
                             <Grid>
                                 <DockPanel
@@ -3053,7 +2922,7 @@
             </TabItem>
             <TabItem Header="{DynamicResource window_settings_tab_youtube}" Tag="Youtube">
                 <ScrollViewer Padding="0,0,4,0">
-                    <StackPanel MaxWidth="720" Margin="0,0,15,12">
+                    <StackPanel HorizontalAlignment="Stretch" Margin="0,0,15,12">
                         <ui:Card Padding="16">
                             <StackPanel>
                                 <TextBlock
@@ -3120,7 +2989,7 @@
                 Header="{DynamicResource window_settings_tab_webserver}"
                 Tag="WebServer">
                 <ScrollViewer Padding="0,0,4,0">
-                    <StackPanel MaxWidth="720" Margin="0,0,0,12">
+                    <StackPanel HorizontalAlignment="Stretch" Margin="0,0,0,12">
                         <TextBlock
                             x:Name="TbWebServerAdminWarning"
                             Margin="0,0,0,12"
@@ -3242,7 +3111,7 @@
             </TabItem>
             <TabItem Header="{DynamicResource window_settings_spotify_proxy_title}" Tag="Proxy">
                 <ScrollViewer Padding="0,0,4,0">
-                    <StackPanel MaxWidth="720" Margin="0,0,15,12">
+                    <StackPanel HorizontalAlignment="Stretch" Margin="0,0,15,12">
                         <ui:Card Margin="0,0,0,12" Padding="16">
                             <StackPanel>
                                 <TextBlock
@@ -3310,7 +3179,7 @@
                 Header="{DynamicResource window_settings_tab_config}"
                 Tag="Config">
                 <ScrollViewer Padding="0,0,4,0">
-                    <StackPanel MaxWidth="720" Margin="0,0,15,12">
+                    <StackPanel HorizontalAlignment="Stretch" Margin="0,0,15,12">
                         <ui:Card Margin="0,0,0,12" Padding="16">
                             <StackPanel>
                                 <TextBlock

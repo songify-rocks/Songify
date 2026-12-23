@@ -6,7 +6,7 @@ Songify’s Twitch integration powers chat commands, channel point song requests
 
 ## Login (API)
 
-1. Open **Settings → Integration** (Twitch).
+1. Open **Settings → Twitch → Accounts**.
 2. Click **Login with Twitch** and authorize Songify.
 3. Complete the browser flow until you see success.
 

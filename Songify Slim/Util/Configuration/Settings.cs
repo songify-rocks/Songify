@@ -40,6 +40,56 @@ namespace Songify_Slim.Util.Configuration
         public static string SrForBitsKeyWord { get => GetSrForBitsKeyWord(); set => SetSrForBitsKeyWord(value); }
         public static int MinimumMessagesBetweenAnnounces { get => GetMinimumMessagesBetweenAnnounces(); set => SetMinimumMessagesBetweenAnnounces(value); }
 
+        public static bool ChatReminderEnabled
+        {
+            get => CurrentConfig.AppConfig.ChatReminderEnabled;
+            set
+            {
+                CurrentConfig.AppConfig.ChatReminderEnabled = value;
+                ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+            }
+        }
+
+        public static bool ChatReminderOnlyWhenLive
+        {
+            get => CurrentConfig.AppConfig.ChatReminderOnlyWhenLive;
+            set
+            {
+                CurrentConfig.AppConfig.ChatReminderOnlyWhenLive = value;
+                ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+            }
+        }
+
+        public static string ChatReminderMessage
+        {
+            get => CurrentConfig.AppConfig.ChatReminderMessage ?? "";
+            set
+            {
+                CurrentConfig.AppConfig.ChatReminderMessage = value;
+                ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+            }
+        }
+
+        public static int ChatReminderIntervalMinutes
+        {
+            get => Math.Max(1, CurrentConfig.AppConfig.ChatReminderIntervalMinutes);
+            set
+            {
+                CurrentConfig.AppConfig.ChatReminderIntervalMinutes = Math.Max(1, value);
+                ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+            }
+        }
+
+        public static int ChatReminderMinimumMessages
+        {
+            get => Math.Max(0, CurrentConfig.AppConfig.ChatReminderMinimumMessages);
+            set
+            {
+                CurrentConfig.AppConfig.ChatReminderMinimumMessages = Math.Max(0, value);
+                ConfigHandler.WriteConfig(ConfigTypes.AppConfig, CurrentConfig.AppConfig);
+            }
+        }
+
         private static void SetMinimumMessagesBetweenAnnounces(int value)
         {
             CurrentConfig.AppConfig.MinimumMessagesBetweenAnnounces = value;
@@ -1540,7 +1590,7 @@ namespace Songify_Slim.Util.Configuration
             TwitchCredentials twitchCredentials = new()
             {
                 AccessToken = GetTwitchAccessToken(),
-                AccessTokenExpiryDate = GetBotAccessTokenExpiryDate(),
+                AccessTokenExpiryDate = GetTwitchAccessTokenExpiryDate(),
                 BotAccountName = GetTwAcc(),
                 BotOAuthToken = GetTwOAuth(),
                 BotTokenExpiryDate = GetBotAccessTokenExpiryDate(),
@@ -1624,6 +1674,11 @@ namespace Songify_Slim.Util.Configuration
                 AutoClearQueue = GetAutoClearQueue(),
                 Autostart = GetAutostart(),
                 MinimumMessagesBetweenAnnounces = GetMinimumMessagesBetweenAnnounces(),
+                ChatReminderEnabled = ChatReminderEnabled,
+                ChatReminderOnlyWhenLive = ChatReminderOnlyWhenLive,
+                ChatReminderMessage = ChatReminderMessage,
+                ChatReminderIntervalMinutes = ChatReminderIntervalMinutes,
+                ChatReminderMinimumMessages = ChatReminderMinimumMessages,
                 AutoStartWebServer = GetAutoStartWebServer(),
                 BaseUrl = GetBaseUrl(),
                 BetaUpdates = GetReleaseChannel() == ReleaseChannel.Beta,

@@ -24,16 +24,15 @@ public partial class SettingsPage : Page
     /// <summary>One searchable label inside a settings tab.</summary>
     private sealed record SearchEntry(string Text, string TabTag, FrameworkElement Target);
 
-    /// <summary>Modern IA: General → Music → Twitch → Network.</summary>
+    /// <summary>Modern IA: General → Music → Twitch → Chat → Network.</summary>
     private static readonly NavGroup[] NavGroups =
     [
         new("General", "window_settings_nav_general", SymbolRegular.Settings24, null, ["System", "Appearance", "Output", "Config"]),
         new("Music", "window_settings_nav_music", SymbolRegular.MusicNote224, null, ["Spotify", "Youtube"]),
         new("Twitch", "menu_twitch", null, AppIcons.Twitch,
-        [
-            "Twitch", "TwitchSongRequest", "TwitchRewards", "TwitchPolls", "TwitchCommands",
-            "TwitchResponses"
-        ]),
+            ["Twitch", "TwitchSongRequest", "TwitchRewards", "TwitchPolls"]),
+        new("Chat", "window_settings_nav_chat", SymbolRegular.Chat24, null,
+            ["TwitchCommands", "TwitchResponses", "ChatAnnouncements", "ChatFiltering"]),
         new("Network", "window_settings_nav_network", SymbolRegular.Server24, null, ["WebServer", "Proxy"])
     ];
 
@@ -75,7 +74,7 @@ public partial class SettingsPage : Page
     #region Public navigation API
 
     /// <summary>
-    /// Selects the first tab in the named top-level section (General / Music / Twitch / Network).
+    /// Selects the first tab in the named top-level section (General / Music / Twitch / Chat / Network).
     /// </summary>
     public void SelectSection(string section)
     {
@@ -509,8 +508,10 @@ public partial class SettingsPage : Page
         "TwitchRewards" => AppIcons.Fluent(SymbolRegular.Gift24, size),
         "TwitchPolls" => AppIcons.Fluent(SymbolRegular.Megaphone24, size),
         "TwitchSongRequest" => AppIcons.Fluent(SymbolRegular.MusicNote124, size),
-        "TwitchCommands" => AppIcons.Fluent(SymbolRegular.Chat24, size),
+        "TwitchCommands" => AppIcons.Fluent(SymbolRegular.Keyboard24, size),
         "TwitchResponses" => AppIcons.Fluent(SymbolRegular.Comment24, size),
+        "ChatAnnouncements" => AppIcons.Fluent(SymbolRegular.Timer24, size),
+        "ChatFiltering" => AppIcons.Fluent(SymbolRegular.Filter24, size),
         "WebServer" => AppIcons.Fluent(SymbolRegular.Server24, size),
         "Proxy" => AppIcons.Fluent(SymbolRegular.PlugConnected24, size),
         _ => AppIcons.Fluent(SymbolRegular.MoreHorizontal24, size)

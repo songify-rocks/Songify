@@ -1813,6 +1813,13 @@ namespace Songify_Slim.Util.Configuration
         public int SetupWizardVersion { get; set; }
 
         public int MinimumMessagesBetweenAnnounces { get; set; } = 0;
+        public bool ChatReminderEnabled { get; set; }
+        public bool ChatReminderOnlyWhenLive { get; set; } = true;
+        public string ChatReminderMessage { get; set; } = "Want to hear your favorite song? Request it with !ssr followed by the song name or a link.";
+        public int ChatReminderIntervalMinutes { get; set; } = 30;
+
+        /// <summary>Chat messages needed since the last reminder before the next one is sent. 0 = no minimum.</summary>
+        public int ChatReminderMinimumMessages { get; set; } = 10;
     }
 
     public class BlockedSpotifyArtists

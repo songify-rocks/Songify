@@ -102,7 +102,6 @@ namespace Songify_Slim.Views.WPFUI.Controls
         private int _externalUiMutationDepth;
         private bool _rewardsLoadStarted;
         private bool _rewardsLoading;
-        private BitmapImage? _defaultSongifyProfileImage;
         private bool _uiScalePointerActive;
         private bool _accentWheelUpdating;
         private DispatcherTimer _accentPreviewTimer;
@@ -404,6 +403,11 @@ namespace Songify_Slim.Views.WPFUI.Controls
                 TxtbxOutputdirectory.Text = Settings.Directory;
 
             Nb_MinimumMessagesBetweenAnnounces.Value = Settings.MinimumMessagesBetweenAnnounces;
+            TglChatReminder.IsChecked = Settings.ChatReminderEnabled;
+            TglChatReminderOnlyWhenLive.IsChecked = Settings.ChatReminderOnlyWhenLive;
+            TbChatReminderMessage.Text = Settings.ChatReminderMessage;
+            NudChatReminderInterval.Value = Settings.ChatReminderIntervalMinutes;
+            NudChatReminderMinimumMessages.Value = Settings.ChatReminderMinimumMessages;
             ChbxAutoClear.IsChecked = Settings.AutoClearQueue;
             ChbxTwAutoconnect.IsChecked = Settings.TwAutoConnect;
             ChbxTwReward.IsChecked = Settings.TwSrReward;
@@ -703,74 +707,30 @@ namespace Songify_Slim.Views.WPFUI.Controls
 
         private void ApplyMainTwitchAccountUi()
         {
+            TwitchAccountMain.ShowAccount(Settings.TwitchUser, GlobalObjects.TwitchUserTokenExpired,
+                Settings.TwitchAccessTokenExpiryDate);
+
             if (Settings.TwitchUser != null)
             {
-                BtnTwitchLogout.Visibility = Visibility.Visible;
-                BtnTwitchRefreshMain.Visibility = Visibility.Collapsed;
-
-                UpdateTwitchUserUi(Settings.TwitchUser, ImgTwitchProfile, LblTwitchName, BtnLogInTwitch, 0,
-                    BtnLogInTwitchAlt);
-
                 CbAccountSelection.Items.Add(new ComboBoxItem
                 {
                     Content = new UcAccountItem(Settings.TwitchUser.Login, Settings.TwitchAccessToken)
                 });
             }
-            else
-            {
-                BtnLogInTwitch.Visibility = Visibility.Visible;
-                BtnLogInTwitchAlt.Visibility = Visibility.Visible;
-                LblMainExpiry.Visibility = Visibility.Collapsed;
-                BtnTwitchLogout.Visibility = Visibility.Collapsed;
-                BtnTwitchRefreshMain.Visibility = Visibility.Collapsed;
-                LblTwitchName.Content = Loc("window_settings_main_account", "Main Account:");
-
-                ImgTwitchProfile.ImageSource = GetDefaultSongifyProfileImage();
-            }
         }
 
         private void ApplyBotTwitchAccountUi()
         {
+            TwitchAccountBot.ShowAccount(Settings.TwitchBotUser, GlobalObjects.TwitchBotTokenExpired,
+                Settings.BotAccessTokenExpiryDate);
+
             if (Settings.TwitchBotUser != null)
             {
-                BtnTwitchBotLogout.Visibility = Visibility.Visible;
-                BtnTwitchRefreshBot.Visibility = Visibility.Collapsed;
-
-                UpdateTwitchUserUi(Settings.TwitchBotUser, ImgTwitchBotProfile, LblTwitchBotName, BtnLogInTwitchBot, 1,
-                    BtnLogInTwitchAltBot);
-
                 CbAccountSelection.Items.Add(new ComboBoxItem
                 {
                     Content = new UcAccountItem(Settings.TwitchBotUser.Login, Settings.TwitchBotToken)
                 });
             }
-            else
-            {
-                BtnLogInTwitchBot.Visibility = Visibility.Visible;
-                BtnLogInTwitchAltBot.Visibility = Visibility.Visible;
-                LblBotExpiry.Visibility = Visibility.Collapsed;
-                BtnTwitchBotLogout.Visibility = Visibility.Collapsed;
-                BtnTwitchRefreshBot.Visibility = Visibility.Collapsed;
-                LblTwitchBotName.Content = Loc("window_settings_bot_account", "Bot Account:");
-
-                ImgTwitchBotProfile.ImageSource = GetDefaultSongifyProfileImage();
-            }
-        }
-
-        private BitmapImage GetDefaultSongifyProfileImage()
-        {
-            if (_defaultSongifyProfileImage != null)
-                return _defaultSongifyProfileImage;
-
-            BitmapImage bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.UriSource = new Uri("pack://application:,,,/Resources/songify.ico", UriKind.Absolute);
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.EndInit();
-            bitmap.Freeze();
-
-            _defaultSongifyProfileImage = bitmap;
-            return _defaultSongifyProfileImage;
         }
 
         private void SelectCurrentAccount()
@@ -821,77 +781,6 @@ namespace Songify_Slim.Views.WPFUI.Controls
                 bool showBottomBorder = command != Settings.Commands.OrderBy(cmd => cmd.CommandType).Last();
                 StackCommands.Children.Add(new UC_CommandItem(command) { ShowBottomBorder = showBottomBorder });
                 await Task.Delay(10);
-            }
-        }
-
-        private void UpdateTwitchUserUi(User user, ImageBrush img, ContentControl lbl, UIElement btn,
-            int account, UIElement btnAlt)
-        {
-            if (user == null)
-            {
-                btn.Visibility = Visibility.Visible;
-                return;
-            }
-
-            lbl.Content = (lbl.Tag.ToString() == "main"
-                    ? Loc("window_settings_main_account", "Main Account:")
-                    : Loc("window_settings_bot_account", "Bot Account:")) + "\n";
-
-            switch (account)
-            {
-                case 0 when GlobalObjects.TwitchUserTokenExpired:
-                    btn.Visibility = Visibility.Visible;
-                    btnAlt.Visibility = Visibility.Visible;
-                    lbl.Content += $"{user.DisplayName} (Token Expired)";
-                    break;
-
-                case 1 when GlobalObjects.TwitchBotTokenExpired:
-                    btn.Visibility = Visibility.Visible;
-                    btnAlt.Visibility = Visibility.Visible;
-                    lbl.Content += $"{user.DisplayName} (Token Expired)";
-                    break;
-
-                default:
-                    btnAlt.Visibility = Visibility.Collapsed;
-                    btn.Visibility = Visibility.Collapsed;
-                    lbl.Content += $"{user.DisplayName}";
-                    break;
-            }
-
-            switch (account)
-            {
-                case 0:
-                    LblMainExpiry.Content = LocFormat("window_settings_expires_on", "Expires on {0}", Settings.TwitchAccessTokenExpiryDate);
-                    break;
-
-                case 1:
-                    LblBotExpiry.Content = LocFormat("window_settings_expires_on", "Expires on {0}", Settings.BotAccessTokenExpiryDate);
-                    break;
-            }
-
-            if (user.ProfileImageUrl == null) return;
-            try
-            {
-                BitmapImage bitmap = new();
-                bitmap.BeginInit();
-                bitmap.UriSource = new Uri(user.ProfileImageUrl, UriKind.Absolute);
-                bitmap.EndInit();
-                switch (account)
-                {
-                    case 0 when GlobalObjects.TwitchUserTokenExpired:
-                    case 1 when GlobalObjects.TwitchBotTokenExpired:
-                        img.ImageSource =
-                            new FormatConvertedBitmap(bitmap, PixelFormats.Gray8, BitmapPalettes.Gray256, 0);
-                        break;
-
-                    default:
-                        img.ImageSource = bitmap;
-                        break;
-                }
-            }
-            catch
-            {
-                Logger.Info(LogSource.Twitch, $"Couldn't load profile picture for {(account == 0 ? "Main" : "Bot")}");
             }
         }
 
@@ -2123,14 +2012,14 @@ namespace Songify_Slim.Views.WPFUI.Controls
         {
             if (((ToggleSwitch)sender).IsChecked == true)
             {
-                PnlTwich.Visibility = Visibility.Collapsed;
-                PnlTwichBot.Visibility = Visibility.Collapsed;
+                TwitchAccountMain.IsIdentityVisible = false;
+                TwitchAccountBot.IsIdentityVisible = false;
                 PnlSpotify.Visibility = Visibility.Collapsed;
             }
             else
             {
-                PnlTwich.Visibility = Visibility.Visible;
-                PnlTwichBot.Visibility = Visibility.Visible;
+                TwitchAccountMain.IsIdentityVisible = true;
+                TwitchAccountBot.IsIdentityVisible = true;
                 PnlSpotify.Visibility = Visibility.Visible;
             }
         }
@@ -2261,16 +2150,16 @@ namespace Songify_Slim.Views.WPFUI.Controls
 
         private async void BtnTwitchLogout_OnClick(object sender, RoutedEventArgs e)
         {
-            switch (((Button)sender).Tag.ToString().ToLower())
+            switch (((UcTwitchAccount)sender).Account)
             {
-                case "main":
+                case Enums.TwitchAccount.Main:
                     Settings.TwitchAccessToken = "";
                     Settings.TwitchUser = null;
                     TwitchHandler.TwitchApi = null;
                     TwitchHandler.ResetTwitchSetting(Enums.TwitchAccount.Main);
                     break;
 
-                case "bot":
+                case Enums.TwitchAccount.Bot:
                     Settings.TwitchBotToken = "";
                     Settings.TwitchBotUser = null;
                     break;
@@ -2868,11 +2757,7 @@ namespace Songify_Slim.Views.WPFUI.Controls
 
         private void BtnLogInTwitchAlt_Click(object sender, RoutedEventArgs e)
         {
-            WindowManualTwitchLogin manualTwitchLogin = new(
-                (sender is not Button button ||
-                 button.Tag.ToString().Equals("main", StringComparison.CurrentCultureIgnoreCase))
-                    ? Enums.TwitchAccount.Main
-                    : Enums.TwitchAccount.Bot)
+            WindowManualTwitchLogin manualTwitchLogin = new(((UcTwitchAccount)sender).Account)
             {
                 Owner = Window.GetWindow(this)
             };
@@ -2917,7 +2802,8 @@ namespace Songify_Slim.Views.WPFUI.Controls
         private void BtnResponseParams_OnClick(object sender, RoutedEventArgs e)
         {
             Window owner = Window.GetWindow(this);
-            double left = (owner?.Left ?? 0) + (owner?.ActualWidth ?? ActualWidth);
+            // The window docks itself to the left edge of its owner once it is loaded.
+            double left = owner?.Left ?? 0;
             double top = owner?.Top ?? 0;
             double height = owner?.ActualHeight ?? ActualHeight;
 
@@ -2940,27 +2826,6 @@ namespace Songify_Slim.Views.WPFUI.Controls
                 _wRp.Hide();
             else
                 _wRp.Show();
-        }
-
-        public void SyncResponseParamsPosition()
-        {
-            Window owner = Window.GetWindow(this);
-            if (_wRp is not { } responseParams || owner == null) return;
-            responseParams.LocationChanged -= responseParams.Window_ResponseParams_OnLocationChanged;
-            responseParams.Left = owner.Left + owner.ActualWidth;
-            responseParams.Top = owner.Top;
-            responseParams.LocationChanged += responseParams.Window_ResponseParams_OnLocationChanged;
-        }
-
-        public void SyncResponseParamsSize()
-        {
-            Window owner = Window.GetWindow(this);
-            if (_wRp == null || owner == null) return;
-            _wRp.Height = owner.ActualHeight;
-            _wRp.LocationChanged -= _wRp.Window_ResponseParams_OnLocationChanged;
-            _wRp.Left = owner.Left + owner.ActualWidth;
-            _wRp.Top = owner.Top;
-            _wRp.LocationChanged += _wRp.Window_ResponseParams_OnLocationChanged;
         }
 
         private void Hyperlink_OnRequestNavigate(object sender, RequestNavigateEventArgs e)
@@ -4003,6 +3868,48 @@ namespace Songify_Slim.Views.WPFUI.Controls
             _focusHighlightTarget.SetValue(BorderThicknessProperty, _focusHighlightOriginalThickness);
             _focusHighlightTarget = null;
             _focusHighlightOriginalBrush = null;
+        }
+
+        private void TglChatReminder_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (IgnoreControlEvents)
+                return;
+            Settings.ChatReminderEnabled = TglChatReminder.IsChecked == true;
+        }
+
+        private void TglChatReminderOnlyWhenLive_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (IgnoreControlEvents)
+                return;
+            Settings.ChatReminderOnlyWhenLive = TglChatReminderOnlyWhenLive.IsChecked == true;
+        }
+
+        private void TbChatReminderMessage_GotFocus(object sender, RoutedEventArgs e)
+        {
+            PlaceholderHelp.SetMessage(
+                TryFindResource("window_settings_chat_reminder") as string ?? "Chat reminder",
+                Models.Placeholders.PlaceholderSets.ChatReminder);
+        }
+
+        private void TbChatReminderMessage_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (IgnoreControlEvents)
+                return;
+            Settings.ChatReminderMessage = TbChatReminderMessage.Text;
+        }
+
+        private void NudChatReminderInterval_ValueChanged(object sender, NumberBoxValueChangedEventArgs e)
+        {
+            if (IgnoreControlEvents)
+                return;
+            if (NudChatReminderInterval.Value != null) Settings.ChatReminderIntervalMinutes = (int)NudChatReminderInterval.Value;
+        }
+
+        private void NudChatReminderMinimumMessages_ValueChanged(object sender, NumberBoxValueChangedEventArgs e)
+        {
+            if (IgnoreControlEvents)
+                return;
+            if (NudChatReminderMinimumMessages.Value != null) Settings.ChatReminderMinimumMessages = (int)NudChatReminderMinimumMessages.Value;
         }
 
         private void MinimumMessagesBetweenAnnounces_ValueChanged(object sender, NumberBoxValueChangedEventArgs args)

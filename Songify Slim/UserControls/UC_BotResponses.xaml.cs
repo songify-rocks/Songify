@@ -1,29 +1,24 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Songify_Slim.Models.BotResponses;
+using Songify_Slim.Models.Placeholders;
 using Songify_Slim.Util.General;
 
 namespace Songify_Slim.UserControls;
 
 /// <summary>
-/// Catalog-driven editor for song-request bot responses.
+/// Catalog-driven editor for song-request bot responses, one card per group.
 /// </summary>
 public partial class UcBotResponses
 {
-    public ObservableCollection<BotResponseItem> Responses { get; } = [];
+    public IReadOnlyList<BotResponseGroup> Groups => BotResponseCatalog.Groups;
 
-    public UcBotResponses()
-    {
-        InitializeComponent();
-        foreach (BotResponseItem item in BotResponseCatalog.All)
-            Responses.Add(item);
-    }
+    public UcBotResponses() => InitializeComponent();
 
     private static void SetPreview(TextBox tb)
     {
@@ -31,31 +26,8 @@ public partial class UcBotResponses
 
         if (tb != null)
         {
-            response = tb.Text;
-            Dictionary<string, string> replacements = new()
-            {
-                { "{user}", "SomeUser" },
-                { "{artist}", "Rick Astley" },
-                { "{single_artist}", "Rick Astley" },
-                { "{title}", "Never Gonna Give You Up" },
-                { "{userreq}", "1" },
-                { "{maxreq}", "5" },
-                { "{errormsg}", "Couldn't find a song matching your request." },
-                { "{maxlength}", "300" },
-                { "{votes}", "3/5" },
-                { "{song}", "Rick Astley - Never Gonna Give You Up" },
-                { "{req}", "John Doe" },
-                { "{{", "" },
-                { "}}", "" },
-                { "{url}", "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=0633b850641d4bce" },
-                { "{playlist_name}", "My Super Cool Playlist" },
-                { "{playlist_url}", "https://open.spotify.com/playlist/2wKHJy4vO0pA1gXfACW8Qh?si=30184b3f0854459c" },
-                { "{cd}", "5" },
-                { "{userlevel}", "subscribers" },
-                { "{ttp}", "1m 37s" },
-                { "{cmd}", "!ssr" },
-            };
-            response = replacements.Aggregate(response, (current, pair) => current.Replace(pair.Key, pair.Value));
+            response = PlaceholderReplacer.RenderPreview(tb.Text, CreateSampleContext(),
+                tb.DataContext is BotResponseItem item ? PlaceholderSets.ForResponse(item.Id) : null);
         }
         else
             response = "";
@@ -64,6 +36,32 @@ public partial class UcBotResponses
         {
             SettingsUi.SetBotResponsePreview(response);
         }));
+    }
+
+    private static PlaceholderContext CreateSampleContext() => new()
+    {
+        User = "SomeUser",
+        Artist = "Rick Astley",
+        SingleArtist = "Rick Astley",
+        Title = "Never Gonna Give You Up",
+        Song = "Rick Astley - Never Gonna Give You Up",
+        Url = "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+        Req = "SomeUser",
+        UserReq = "1",
+        MaxReq = "5",
+        MaxLength = "10",
+        Pos = "2",
+        Ttp = "1m 37s",
+        Cd = "5",
+        UserLevel = "Subscriber",
+        Cmd = "!ssr",
+        Reason = "Song is too long"
+    };
+
+    private void GroupTitle_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBlock { DataContext: BotResponseGroup group } title)
+            title.SetResourceReference(TextBlock.TextProperty, group.TitleResourceKey);
     }
 
     private void ResponseTitle_Loaded(object sender, RoutedEventArgs e)
@@ -81,6 +79,10 @@ public partial class UcBotResponses
 
         textBox.Text = item.Get() ?? string.Empty;
         AttachContextMenu(textBox, item);
+
+        IReadOnlyList<string> supported = PlaceholderSets.ForResponse(item.Id);
+        if (supported is { Count: > 0 })
+            textBox.ToolTip = string.Join("  ", supported.Select(name => $"{{{name}}}"));
     }
 
     private static void AttachContextMenu(TextBox textBox, BotResponseItem item)
@@ -114,6 +116,12 @@ public partial class UcBotResponses
     private void Tb_GotFocus(object sender, RoutedEventArgs e)
     {
         SetPreview(sender as TextBox);
+        if (sender is TextBox { DataContext: BotResponseItem item })
+        {
+            PlaceholderHelp.SetMessage(
+                TryFindResource(item.TitleResourceKey) as string ?? item.Id,
+                PlaceholderSets.ForResponse(item.Id));
+        }
     }
 
     private void Tb_LostFocus(object sender, RoutedEventArgs e)

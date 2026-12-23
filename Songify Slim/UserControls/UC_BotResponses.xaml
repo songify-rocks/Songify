@@ -4,54 +4,45 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Loaded="UserControl_Loaded"
     mc:Ignorable="d">
 
-    <Grid>
-        <StackPanel Orientation="Vertical">
-            <TextBlock
-                Margin="0,16,0,6"
-                FontSize="18"
-                FontWeight="Bold"
-                Text="{DynamicResource window_botresponses_song_request_responses}" />
-            <Border
-                Margin="0,12,0,6"
-                VerticalAlignment="Bottom"
-                BorderBrush="{DynamicResource AccentFillColorTertiaryBrush}"
-                BorderThickness="1" />
-
-            <ItemsControl ItemsSource="{Binding Responses, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Orientation="Vertical">
-                            <TextBlock
-                                Margin="0,0,0,6"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Center"
-                                FontSize="14"
-                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                Loaded="ResponseTitle_Loaded"
-                                TextWrapping="Wrap" />
-                            <TextBox
-                                MinHeight="23"
-                                VerticalAlignment="Center"
-                                AcceptsReturn="True"
-                                GotFocus="Tb_GotFocus"
-                                Loaded="ResponseTextBox_Loaded"
-                                LostFocus="Tb_LostFocus"
-                                TextChanged="Tb_TextChanged"
-                                TextWrapping="Wrap"
-                                ToolTip="{DynamicResource ParamTooltip}" />
-                            <Border
-                                Margin="0,16,0,16"
-                                VerticalAlignment="Bottom"
-                                BorderBrush="{DynamicResource AccentFillColorTertiaryBrush}"
-                                BorderThickness="2"
-                                CornerRadius="2" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-    </Grid>
+    <ItemsControl Focusable="False" ItemsSource="{Binding Groups, RelativeSource={RelativeSource AncestorType=UserControl}}">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate>
+                <ui:Card Margin="0,0,0,12" Padding="16,16,16,4">
+                    <StackPanel>
+                        <TextBlock
+                            Margin="0,0,0,12"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Loaded="GroupTitle_Loaded" />
+                        <ItemsControl Focusable="False" ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,12">
+                                        <TextBlock
+                                            Margin="0,0,0,4"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Loaded="ResponseTitle_Loaded"
+                                            TextWrapping="Wrap" />
+                                        <TextBox
+                                            MinHeight="23"
+                                            AcceptsReturn="True"
+                                            GotFocus="Tb_GotFocus"
+                                            Loaded="ResponseTextBox_Loaded"
+                                            LostFocus="Tb_LostFocus"
+                                            TextChanged="Tb_TextChanged"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ui:Card>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
 </UserControl>

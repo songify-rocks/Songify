@@ -30,7 +30,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
-using System.Reflection;
+
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -175,26 +175,7 @@ public static class TwitchHandler
             (bool isBlacklisted, string response) = await IsSongBlacklisted(trackId);
             if (isBlacklisted)
             {
-                response = ReplaceParameters(response, new Dictionary<string, string>
-                {
-                    { "user", e.DisplayName },
-                    { "req", "" },
-                    { "artist}", string.Join(", ", track.Artists.Select(a => a.Name).ToList()) },
-                    { "single_artist", track.Artists.First().Name },
-                    { "errormsg", "" },
-                    { "maxlength", Settings.MaxSongLength.ToString() },
-                    { "maxreq", "" },
-                    { "song", $"{string.Join(", ", track.Artists.Select(a => a.Name).ToList())} - {track.Name}" },
-                    { "playlist_name", "" },
-                    { "playlist_url", "" },
-                    { "votes", "" },
-                    { "cd", "" },
-                    { "url", "" },
-                    { "queue", "" },
-                    { "commands", "" },
-                    { "userlevel", "" },
-                    { "ttp", "" },
-                });
+                response = PlaceholderReplacer.Render(response, CreateRequestContext(e.DisplayName, track));
                 await SendChatMessage(response);
                 await CheckAndRefund(source, reward, Enums.RefundCondition.SongBlocked, e);
                 return false;
@@ -327,32 +308,10 @@ public static class TwitchHandler
 
             await UploadToQueue(o);
 
-            string successResponse = Settings.Commands.First(cmd => cmd.Name == "Song Request").Response;
             TwitchCommand cmd = Settings.Commands.First(cmd => cmd.Name == "Song Request");
             int userReqCount = CountUserRequestsInQueue(e.UserId, e.DisplayName);
-            response = CreateSuccessResponse(
-                track: track,
-                displayName: e.DisplayName,
-                response: successResponse,
-                userRequestCount: userReqCount,
-                userLevels: user.UserLevels
-                );
-            //GlobalObjects.QueueUpdateQueueWindow();
-
-            if (Settings.Commands.First(command => command.Name == "Song Request").Response.Contains("{ttp}"))
-            {
-                try
-                {
-                    string timeToPlay = await GetEstimatedTimeToPlay(track.Id, refreshIfMissing: true);
-                    response = response.Replace("{ttp}", timeToPlay);
-                }
-                catch (Exception exception)
-                {
-                    Console.WriteLine(exception);
-                }
-            }
-
-            response = response.Replace("{ttp}", "");
+            string timeToPlay = await GetTimeToPlayForAsync(cmd.Response, track.Id);
+            response = CreateSuccessResponse(track, e.DisplayName, cmd.Response, userReqCount, user.UserLevels, timeToPlay);
             SendOrAnnounceMessage(response, cmd);
             Logger.Log(LogLevel.Debug, LogSource.Debug, $"Send Chat after {TimeSpan.FromMilliseconds(sw.ElapsedMilliseconds).TotalSeconds}s");
 
@@ -487,7 +446,7 @@ public static class TwitchHandler
             if (!result.Success)
             {
                 // Without a requester, "@{user} ..." templates leave a lone "@" behind.
-                string error = CleanFormatString(Regex.Replace(result.Message ?? "", @"@(?=\s|$)", ""));
+                string error = PlaceholderReplacer.CollapseSpaces(Regex.Replace(result.Message ?? "", @"@(?=\s|$)", ""));
                 bool namesRequester = Regex.IsMatch(error, $@"(?<!\w){Regex.Escape(requester)}(?!\w)", RegexOptions.IgnoreCase);
                 if (requester.Length > 0 && !namesRequester)
                     error = $"@{requester} {error}";
@@ -559,20 +518,18 @@ public static class TwitchHandler
             ? await GetEstimatedTimeToPlay(request.Trackid, refreshIfMissing: true)
             : "";
 
-        return CleanFormatString(ReplaceParameters(template, new Dictionary<string, string>
+        return PlaceholderReplacer.Render(template, new PlaceholderContext
         {
-            { "user", requester },
-            { "song", song },
-            { "artist", artist },
-            { "single_artist", result.SingleArtist ?? artist },
-            { "title", request.Title ?? "" },
-            { "maxreq", "" },
-            { "userreq", $"{CountUserRequestsInQueue(null, requester)}" },
-            { "position", $"{position}" },
-            { "pos", $"{position}" },
-            { "ttp", timeToPlay },
-            { "errormsg", "" }
-        }));
+            User = requester,
+            Req = requester,
+            Song = song,
+            Artist = artist,
+            SingleArtist = result.SingleArtist ?? artist,
+            Title = request.Title,
+            UserReq = $"{CountUserRequestsInQueue(null, requester)}",
+            Pos = $"{position}",
+            Ttp = timeToPlay
+        });
     }
 
     private static string GetAccessToken(Enums.TwitchAccount account)
@@ -1216,33 +1173,13 @@ public static class TwitchHandler
                 string disabledTemplate = Settings.BotRespCommandDisabled;
                 if (!string.IsNullOrWhiteSpace(disabledTemplate))
                 {
-                    Dictionary<string, string> disabledParams = new()
+                    string response = PlaceholderReplacer.Render(disabledTemplate, new PlaceholderContext
                     {
-                        { "user", msg.ChatterUserName },
-                        { "cmd", commandToken },
-                        { "req", "" },
-                        { "artist", "" },
-                        { "single_artist", "" },
-                        { "title", "" },
-                        { "errormsg", "" },
-                        { "maxlength", Settings.MaxSongLength.ToString() },
-                        { "maxreq", Settings.TwSrMaxReq.ToString() },
-                        { "userreq", "" },
-                        { "song", "" },
-                        { "playlist_name", "" },
-                        { "playlist_url", "" },
-                        { "votes", "" },
-                        { "cd", "" },
-                        { "url", "" },
-                        { "queue", "" },
-                        { "commands", "" },
-                        { "userlevel", "" },
-                        { "ttp", "" },
-                        { "reason", "" },
-                        { "pos", "" },
-                        { "songs", "" },
-                    };
-                    string response = ReplaceParameters(disabledTemplate, disabledParams);
+                        User = msg.ChatterUserName,
+                        Cmd = commandToken,
+                        MaxLength = Settings.MaxSongLength.ToString(),
+                        MaxReq = Settings.TwSrMaxReq.ToString()
+                    });
                     await SendChatMessage(response);
                 }
             }
@@ -1541,15 +1478,13 @@ public static class TwitchHandler
         }, isBroadcaster, null, userId))
         {
             // Send a message to the user that their user level is too low to request songs
-            string response = Settings.BotRespUserlevelTooLowCommand;
-            response = response.Replace("{user}", userName);
-
             string userLevelNames = Settings.UserLevelsReward.Any()
                 ? string.Join(", ", Settings.UserLevelsReward
                     .Select(level => Enum.GetName(typeof(Enums.TwitchUserLevels), level)))
                 : "None";
 
-            response = response.Replace("{userlevel}", userLevelNames);
+            string response = PlaceholderReplacer.Render(Settings.BotRespUserlevelTooLowReward,
+                new PlaceholderContext { User = userName, UserLevel = userLevelNames });
 
             // Send a message to the user that their user level is too low to request songs
             await SendChatMessage(response);
@@ -1789,24 +1724,9 @@ public static class TwitchHandler
             queued = true;
             await UploadToQueue(req);
 
-            string successResponse = cmd.Response;
             int userReqCount = CountUserRequestsInQueue(e.UserId, e.DisplayName);
-            response = CreateSuccessResponse(sr, e.DisplayName, successResponse, userReqCount, user.UserLevels);
-
-            if (cmd.Response.Contains("{ttp}"))
-            {
-                try
-                {
-                    string timeToPlay = await GetEstimatedTimeToPlay(sr.VideoId, refreshIfMissing: true);
-                    response = response.Replace("{ttp}", timeToPlay);
-                }
-                catch (Exception exception)
-                {
-                    Console.WriteLine(exception);
-                }
-            }
-
-            response = response.Replace("{ttp}", "");
+            string timeToPlay = await GetTimeToPlayForAsync(cmd.Response, sr.VideoId);
+            response = CreateSuccessResponse(sr, e.DisplayName, cmd.Response, userReqCount, user.UserLevels, timeToPlay);
             SendOrAnnounceMessage(response, cmd);
             await CheckAndRefund(source, reward, Enums.RefundCondition.OnSuccess, e);
             await EnsureOrderAsync();
@@ -2084,8 +2004,8 @@ public static class TwitchHandler
             });
             Settings.SongBlacklist = Settings.SongBlacklist;
 
-            string response = cmd.Response;
-            response = response.Replace("{song}", $"{GlobalObjects.CurrentSong.Artists} - {GlobalObjects.CurrentSong.Title}");
+            string response = PlaceholderReplacer.Render(cmd.Response,
+                CreateCommandContext(message.ChatterUserName, currentSong));
 
             SendOrAnnounceMessage(response, cmd);
 
@@ -2110,9 +2030,11 @@ public static class TwitchHandler
                     ? twitchCommand.Trigger
                     : "!" + twitchCommand.Trigger).ToList();
 
-        string response = cmd.Response;
-        response = response.Replace("{user}", message.ChatterUserName);
-        response = response.Replace("{commands}", string.Join(", ", cmds));
+        string response = PlaceholderReplacer.Render(cmd.Response, new PlaceholderContext
+        {
+            User = message.ChatterUserName,
+            Commands = string.Join(", ", cmds)
+        });
 
         if (cmd.IsAnnouncement)
             await AnnounceChatMessage(response, cmd.AnnouncementColor);
@@ -2125,12 +2047,11 @@ public static class TwitchHandler
         if (!await PreCheckCommandAsync(cmd, cmdParams, message))
             return;
 
-        string response = cmd.Response;
-        response = response.Replace("{user}", message.ChatterUserName);
-
-        //if (GlobalObjects.ReqList.Count == 0)
-        //    return;
-        response = response.Replace("{song}", GetNextSong());
+        string response = PlaceholderReplacer.Render(cmd.Response, new PlaceholderContext
+        {
+            User = message.ChatterUserName,
+            Song = GetNextSong()
+        });
         SendOrAnnounceMessage(response, cmd);
     }
 
@@ -2161,7 +2082,7 @@ public static class TwitchHandler
                 default:
                     throw new ArgumentOutOfRangeException();
             }
-            SendOrAnnounceMessage(cmd.Response, cmd);
+            SendOrAnnounceMessage(PlaceholderReplacer.Render(cmd.Response, CreateCommandContext(message.ChatterUserName)), cmd);
         }
         catch
         {
@@ -2195,7 +2116,7 @@ public static class TwitchHandler
                 default:
                     throw new ArgumentOutOfRangeException();
             }
-            SendOrAnnounceMessage(cmd.Response, cmd);
+            SendOrAnnounceMessage(PlaceholderReplacer.Render(cmd.Response, CreateCommandContext(message.ChatterUserName)), cmd);
         }
         catch
         {
@@ -2215,16 +2136,10 @@ public static class TwitchHandler
             return;
         }
 
-        if (cmd.Response == null || !cmd.Response.Contains("{songs}") || !cmd.Response.Contains("{/songs}"))
+        if (!PlaceholderReplacer.TrySplitSongList(cmd.Response, out string outer, out string perSong))
             return;
 
-        string response = cmd.Response;
-        bool showTimeToPlay = response.Contains("{ttp}");
-        string[] split = response.Split(["{songs}", "{/songs}"], StringSplitOptions.None);
-
-        string before = split[0].Replace("{user}", message.ChatterUserName);
-        string betweenTemplate = split[1].Replace("{user}", message.ChatterUserName);
-        string after = split[2].Replace("{user}", message.ChatterUserName);
+        bool showTimeToPlay = perSong.Contains("{ttp}");
 
         List<string> songDetails = [];
 
@@ -2246,18 +2161,23 @@ public static class TwitchHandler
                     timeToPlay = FormatTimeToPlay(startsIn[index]);
             }
 
-            string entry = ReplaceRequester(betweenTemplate, item.Requester ?? "")
-                .Replace("{pos}", $"#{position}")
-                .Replace("{song}", item.Title)
-                .Replace("{ttp}", timeToPlay);
-
-            songDetails.Add(entry);
+            songDetails.Add(RenderSongListEntry(perSong, new PlaceholderContext
+            {
+                User = message.ChatterUserName,
+                Pos = $"#{position}",
+                Song = item.Title,
+                Req = item.Requester,
+                Ttp = timeToPlay
+            }));
         }
 
-        string between = string.Join(" | ", songDetails);
-        string finalResponse = before + between + after;
+        string response = PlaceholderReplacer.Render(outer, new PlaceholderContext
+        {
+            User = message.ChatterUserName,
+            Songs = string.Join(" | ", songDetails)
+        });
 
-        SendOrAnnounceMessage(finalResponse, cmd);
+        SendOrAnnounceMessage(response, cmd);
     }
 
     private static async Task HandleQueueCommand(ChannelChatMessage message, TwitchCommand cmd, TwitchCommandParams cmdParams)
@@ -2268,25 +2188,29 @@ public static class TwitchHandler
         List<RequestObject> snapshot = GlobalObjects.QueueTracks.Take(6).ToList();
         int skip = snapshot.Count > 0 && snapshot[0].Played == -1 ? 1 : 0;
         List<RequestObject> queue = snapshot.Skip(skip).Take(5).ToList();
-        string response = cmd.Response ?? "";
+        PlaceholderContext context = new() { User = message.ChatterUserName };
 
-        if (response.Contains("{songs}") && response.Contains("{/songs}"))
+        // Custom per-song template, same syntax as !pos: {songs}{pos} {song} (@{req}) in {ttp}{/songs}
+        if (PlaceholderReplacer.TrySplitSongList(cmd.Response, out string template, out string perSong))
         {
-            // Custom per-song template, same syntax as !pos: {songs}{pos} {song} (@{req}) in {ttp}{/songs}
-            string[] split = response.Split(["{songs}", "{/songs}"], StringSplitOptions.None);
-            string template = split[1];
-            TimeSpan?[] startsIn = template.Contains("{ttp}") ? await GetQueueStartTimesAsync(snapshot) : null;
+            TimeSpan?[] startsIn = perSong.Contains("{ttp}") ? await GetQueueStartTimesAsync(snapshot) : null;
 
             List<string> entries = [];
             for (int i = 0; i < queue.Count; i++)
             {
-                entries.Add(ReplaceRequester(template, GetChatRequester(queue[i]))
-                    .Replace("{pos}", $"#{i + 1}")
-                    .Replace("{song}", $"{queue[i].Artist} - {queue[i].Title}")
-                    .Replace("{ttp}", startsIn != null ? FormatTimeToPlay(startsIn[i + skip]) : ""));
+                entries.Add(RenderSongListEntry(perSong, new PlaceholderContext
+                {
+                    User = message.ChatterUserName,
+                    Pos = $"#{i + 1}",
+                    Song = $"{queue[i].Artist} - {queue[i].Title}",
+                    Artist = queue[i].Artist,
+                    Title = queue[i].Title,
+                    Req = GetChatRequester(queue[i]),
+                    Ttp = startsIn != null ? FormatTimeToPlay(startsIn[i + skip]) : ""
+                }));
             }
 
-            response = split[0] + string.Join(" | ", entries) + split[2];
+            context.Songs = string.Join(" | ", entries);
         }
         else
         {
@@ -2299,10 +2223,10 @@ public static class TwitchHandler
                 entries.Add(entry);
             }
 
-            response = response.Replace("{queue}", string.Join(" | ", entries));
+            context.Queue = string.Join(" | ", entries);
         }
 
-        response = response.Replace("{user}", message.ChatterUserName);
+        string response = PlaceholderReplacer.Render(template, context);
         SendOrAnnounceMessage(response, cmd);
     }
 
@@ -2447,28 +2371,15 @@ public static class TwitchHandler
 
         string response = modAction
             ? $"The request {tmp} requested by @{reqObj.Requester} has been removed."
-            : cmd.Response;
-
-        response = CreateResponse(new PlaceholderContext()
-        {
-            User = message.ChatterUserName,
-            Artist = reqObj.Artist,
-            SingleArtist = reqObj.Artist.Split(',').First(),
-            Title = reqObj.Title,
-            MaxReq = null,
-            ErrorMsg = null,
-            MaxLength = null,
-            Votes = null,
-            Song = $"{reqObj.Artist} - {reqObj.Title}",
-            Req = reqObj.Requester,
-            Url = null,
-            PlaylistName = null,
-            PlaylistUrl = null,
-            Cd = null
-        }, response);
-
-        response = response.Replace("{song}", tmp)
-            .Replace("{user}", message.ChatterUserName);
+            : PlaceholderReplacer.Render(cmd.Response, new PlaceholderContext
+            {
+                User = message.ChatterUserName,
+                Artist = reqObj.Artist,
+                SingleArtist = reqObj.Artist.Split(',').First(),
+                Title = reqObj.Title,
+                Song = tmp,
+                Req = reqObj.Requester
+            });
 
         SendOrAnnounceMessage(response, cmd);
     }
@@ -2515,23 +2426,7 @@ public static class TwitchHandler
                 ?.UpdateCommandTime(true);
         });
 
-        string response = CreateResponse(new PlaceholderContext(GlobalObjects.CurrentSong)
-        {
-            User = message.ChatterUserName,
-            Artist = null,
-            SingleArtist = null,
-            Title = null,
-            MaxReq = $"{Settings.TwSrMaxReq}",
-            ErrorMsg = null,
-            MaxLength = $"{Settings.MaxSongLength}",
-            Votes = $"{SkipVotes.Count}/{Settings.BotCmdSkipVoteCount}",
-            Song = null,
-            Req = GlobalObjects.Requester,
-            Url = null,
-            PlaylistName = null,
-            PlaylistUrl = null,
-            Cd = Settings.TwSrCooldown.ToString(),
-        }, cmd.Response);
+        string response = PlaceholderReplacer.Render(cmd.Response, CreateCommandContext(message.ChatterUserName));
 
         switch (Settings.Player)
         {
@@ -2585,7 +2480,7 @@ public static class TwitchHandler
                 return;
             }
 
-            string response = cmd.Response.Replace("{user}", message.ChatterUserName);
+            string response = PlaceholderReplacer.Render(cmd.Response, CreateCommandContext(message.ChatterUserName));
             SendOrAnnounceMessage(response, cmd);
         }
         catch (Exception ex)
@@ -2615,12 +2510,12 @@ public static class TwitchHandler
                 return;
             }
 
-            string response = CreateResponse(new PlaceholderContext
+            string response = PlaceholderReplacer.Render(cmd.Response, new PlaceholderContext
             {
                 User = message.ChatterUserName,
                 PlaylistName = playlist.Name,
                 PlaylistUrl = ResolvePlaylistUrl(playlist)
-            }, cmd.Response);
+            });
 
             SendOrAnnounceMessage(response, cmd);
         }
@@ -2677,24 +2572,14 @@ public static class TwitchHandler
             Logger.Log(LogLevel.Debug, LogSource.Twitch, "User is allowed");
             Logger.Log(LogLevel.Debug, LogSource.Twitch, "Creating response");
 
-            string response = CreateResponse(new PlaceholderContext(GlobalObjects.CurrentSong)
+            if (GlobalObjects.CurrentSong == null)
             {
-                User = message.ChatterUserName,
-                SingleArtist = GlobalObjects.CurrentSong.FullArtists != null
-                    ? GlobalObjects.CurrentSong.FullArtists.First().Name
-                    : GlobalObjects.CurrentSong.Artists,
-                MaxReq = $"{Settings.TwSrMaxReq}",
-                ErrorMsg = null,
-                MaxLength = $"{Settings.MaxSongLength}",
-                Votes = $"{SkipVotes.Count}/{Settings.BotCmdSkipVoteCount}",
-                Req = GlobalObjects.Requester,
-                Cd = Settings.TwSrCooldown.ToString()
-            }, cmd.Response);
+                cmdParams.SkipReason = "no current song";
+                return;
+            }
 
-            if (response.Contains("{single_artist}"))
-                response = response.Replace("{single_artist}", GlobalObjects.CurrentSong.FullArtists != null
-                    ? GlobalObjects.CurrentSong.FullArtists.First().Name
-                    : GlobalObjects.CurrentSong.Artists);
+            string response = PlaceholderReplacer.Render(cmd.Response,
+                CreateCommandContext(message.ChatterUserName, GlobalObjects.CurrentSong));
             Logger.Log(LogLevel.Debug, LogSource.Twitch, $"Response created ({response})");
 
             Logger.Log(LogLevel.Debug, LogSource.Twitch, "Trying to send chat message");
@@ -2744,12 +2629,12 @@ public static class TwitchHandler
                 return;
             }
 
-            string response = cmd.Response;
-            response = response.Replace("{song}", $"{GlobalObjects.CurrentSong.Artists} - {GlobalObjects.CurrentSong.Title}");
-            if (Settings.SpotifyPlaylistId.PlaylistId == "-1")
-                response = response.Replace("{playlist}", "Liked Songs");
-            else
-                response = response.Replace("{playlist}", Settings.SpotifyPlaylistCache.Find(o => o.Id == Settings.SpotifyPlaylistId.PlaylistId).Name);
+            PlaceholderContext context = CreateCommandContext(message.ChatterUserName, GlobalObjects.CurrentSong);
+            context.Playlist = Settings.SpotifyPlaylistId.PlaylistId == "-1"
+                ? "Liked Songs"
+                : Settings.SpotifyPlaylistCache.Find(o => o.Id == Settings.SpotifyPlaylistId.PlaylistId)?.Name;
+
+            string response = PlaceholderReplacer.Render(cmd.Response, context);
 
             SendOrAnnounceMessage(response, cmd);
         }
@@ -2766,9 +2651,6 @@ public static class TwitchHandler
 
         if (!IsUserAllowed(cmd.AllowedUserLevels, cmdParams, message.IsBroadcaster, cmd, message.ChatterUserId))
         {
-            string response = Settings.BotRespUserlevelTooLowCommand;
-            response = response.Replace("{user}", message.ChatterUserName);
-
             List<string> allowedUserLevels = Settings.Commands
                 .First(c => c.CommandType == Enums.CommandType.SongRequest)
                 .AllowedUserLevels
@@ -2781,7 +2663,8 @@ public static class TwitchHandler
                 ? string.Join(", ", allowedUserLevels)
                 : "None";
 
-            response = response.Replace("{userlevel}", allowedUserLevelsString);
+            string response = PlaceholderReplacer.Render(Settings.BotRespUserlevelTooLowCommand,
+                new PlaceholderContext { User = message.ChatterUserName, UserLevel = allowedUserLevelsString });
 
             await SendChatMessage(response);
             cmdParams.SkipReason = "user level too low";
@@ -2842,16 +2725,14 @@ public static class TwitchHandler
                 ? $"{totalSeconds / 60} minute{(totalSeconds / 60 != 1 ? "s" : "")} {totalSeconds % 60} seconds"
                 : $"{totalSeconds} seconds";
 
-            string response = CreateResponse(new PlaceholderContext(GlobalObjects.CurrentSong)
+            // The requested song has not been looked up yet, so there are no song values here.
+            string response = PlaceholderReplacer.Render(Settings.BotRespUserCooldown, new PlaceholderContext
             {
                 User = message.ChatterUserName,
                 MaxReq = $"{Settings.TwSrMaxReq}",
-                ErrorMsg = null,
                 MaxLength = $"{Settings.MaxSongLength}",
-                Votes = $"{SkipVotes.Count}/{Settings.BotCmdSkipVoteCount}",
-                Req = GlobalObjects.Requester,
                 Cd = time
-            }, Settings.BotRespUserCooldown);
+            });
 
             await SendChatMessage(response);
             return;
@@ -2932,26 +2813,26 @@ public static class TwitchHandler
                 await SendChatMessage("Error setting volume.");
                 return;
             }
-            response = response.Replace("{vol}", vol.ToString());
-            response = response.Replace("{user}", message.ChatterUserName);
+            response = PlaceholderReplacer.Render(response,
+                new PlaceholderContext { User = message.ChatterUserName, Vol = vol.ToString() });
 
             SendOrAnnounceMessage(response, cmd);
         }
         else
         {
-            string response = cmd.Response;
+            string volume;
             // Volume Get
             if (!IsUserAllowed(cmd.AllowedUserLevels, cmdParams, message.IsBroadcaster, cmd, message.ChatterUserId)) return;
             switch (Settings.Player)
             {
                 case Enums.PlayerType.Spotify:
                     CurrentlyPlayingContext spotifyPlaybackAsync = await SpotifyApiHandler.GetPlayback();
-                    response = response.Replace("{vol}", spotifyPlaybackAsync?.Device.VolumePercent.ToString());
+                    volume = spotifyPlaybackAsync?.Device.VolumePercent.ToString();
                     break;
 
                 case Enums.PlayerType.Pear:
                     int pearVolume = await PearApi.GetVolumeAsync();
-                    response = response.Replace("{vol}", $"{pearVolume}");
+                    volume = $"{pearVolume}";
 
                     break;
 
@@ -2964,7 +2845,8 @@ public static class TwitchHandler
                     throw new ArgumentOutOfRangeException();
             }
 
-            response = response.Replace("{user}", message.ChatterUserName);
+            string response = PlaceholderReplacer.Render(cmd.Response,
+                new PlaceholderContext { User = message.ChatterUserName, Vol = volume });
 
             SendOrAnnounceMessage(response, cmd);
         }
@@ -2997,16 +2879,9 @@ public static class TwitchHandler
         if (SkipVotes.Any(o => o == message.ChatterUserName)) return;
         SkipVotes.Add(message.ChatterUserName);
 
-        string response = CreateResponse(new PlaceholderContext(GlobalObjects.CurrentSong)
-        {
-            User = message.ChatterUserName,
-            MaxReq = $"{Settings.TwSrMaxReq}",
-            ErrorMsg = null,
-            MaxLength = $"{Settings.MaxSongLength}",
-            Votes = $"{SkipVotes.Count}/{skipCount}",
-            Req = GlobalObjects.Requester,
-            Cd = Settings.TwSrCooldown.ToString()
-        }, cmd.Response);
+        PlaceholderContext context = CreateCommandContext(message.ChatterUserName, GlobalObjects.CurrentSong);
+        context.Votes = $"{SkipVotes.Count}/{skipCount}";
+        string response = PlaceholderReplacer.Render(cmd.Response, context);
 
         SendOrAnnounceMessage(response, cmd);
 
@@ -3050,24 +2925,9 @@ public static class TwitchHandler
                 status.StartsWith("Failed", StringComparison.Ordinal))
                 return;
 
-            string response = CreateResponse(new PlaceholderContext(GlobalObjects.CurrentSong)
-            {
-                User = message.ChatterUserName,
-                Artist = null,
-                SingleArtist = null,
-                Title = null,
-                MaxReq = $"{Settings.TwSrMaxReq}",
-                ErrorMsg = null,
-                MaxLength = $"{Settings.MaxSongLength}",
-                Votes = $"{SkipVotes.Count}/{Settings.BotCmdSkipVoteCount}",
-                Song = null,
-                Req = GlobalObjects.Requester,
-                Url = null,
-                PlaylistName = null,
-                PlaylistUrl = null,
-                Cd = Settings.TwSrCooldown.ToString(),
-                State = enabled ? "enabled" : "disabled"
-            }, cmd.Response);
+            PlaceholderContext context = CreateCommandContext(message.ChatterUserName);
+            context.State = enabled ? "enabled" : "disabled";
+            string response = PlaceholderReplacer.Render(cmd.Response, context);
             SendOrAnnounceMessage(response, cmd);
         }
         catch
@@ -3251,16 +3111,6 @@ public static class TwitchHandler
         }
 
         return TimeSpan.Zero;
-    }
-
-    public static string ReplaceParameters(string source, Dictionary<string, string> parameters)
-    {
-        if (string.IsNullOrEmpty(source) || parameters == null || parameters.Count == 0)
-        {
-            return source;
-        }
-
-        return parameters.Aggregate(source, (current, parameter) => current.Replace($"{{{parameter.Key}}}", parameter.Value));
     }
 
     private static string NormalizeRequestInput(string input)
@@ -3563,16 +3413,13 @@ public static class TwitchHandler
                     ex);
             }
 
-            string msg = GetCurrentSong();
-            msg = Regex.Replace(msg, @"(@)?\{user\}", "");
-            msg = msg.Replace("{song}",
-                $"{GlobalObjects.CurrentSong.Artists} {(GlobalObjects.CurrentSong.Title != "" ? " - " + GlobalObjects.CurrentSong.Title : "")}");
-            msg = msg.Replace("{artist}", $"{GlobalObjects.CurrentSong.Artists}");
-            msg = msg.Replace("{single_artist}", GlobalObjects.CurrentSong.FullArtists != null ? $"{GlobalObjects.CurrentSong.FullArtists.FirstOrDefault()?.Name}" : GlobalObjects.CurrentSong.Artists);
-            msg = msg.Replace("{title}", $"{GlobalObjects.CurrentSong.Title}");
-            msg = msg.Replace(@"\n", " - ").Replace("  ", " ");
-
             TwitchCommand cmd = Settings.Commands.Find(c => c.CommandType == Enums.CommandType.Song);
+
+            // Nobody asked for this message, so there is no user.
+            PlaceholderContext context = CreateCommandContext(null, GlobalObjects.CurrentSong);
+            context.Req = GlobalObjects.ReqList
+                .FirstOrDefault(x => x.Trackid == GlobalObjects.CurrentSong.SongId)?.Requester;
+            string msg = PlaceholderReplacer.Render(cmd.Response.Replace(@"\n", " - "), context);
             if (cmd.IsAnnouncement)
                 await AnnounceChatMessage(msg, cmd.AnnouncementColor);
             else
@@ -3842,16 +3689,6 @@ public static class TwitchHandler
         return false;
     }
 
-    private static string CleanFormatString(string currSong)
-    {
-        const RegexOptions options = RegexOptions.None;
-        Regex regex = new("[ ]{2,}", options);
-        currSong = regex.Replace(currSong, " ");
-        currSong = currSong.Trim();
-        // Add trailing spaces for better scroll
-        return currSong;
-    }
-
     private static void CooldownTimer_Elapsed(object sender, ElapsedEventArgs e)
     {
         // Resets the cooldown for the !ssr command
@@ -3863,15 +3700,9 @@ public static class TwitchHandler
 
     private static string CreateCooldownResponse(ChannelChatMessage e)
     {
-        string response = Settings.BotRespCooldown;
-        response = response.Replace("{user}", e.ChatterUserName);
-        response = response.Replace("{artist}", "");
-        response = response.Replace("{title}", "");
-        response = response.Replace("{maxreq}", "");
-        response = response.Replace("{errormsg}", "");
         int time = (int)((CooldownTimer.Interval / 1000) - CooldownStopwatch.Elapsed.TotalSeconds);
-        response = response.Replace("{cd}", time.ToString());
-        return response;
+        return PlaceholderReplacer.Render(Settings.BotRespCooldown,
+            new PlaceholderContext { User = e.ChatterUserName, Cd = time.ToString() });
     }
 
     private static IHostBuilder CreateHostBuilder(string[] args) =>
@@ -3883,127 +3714,94 @@ public static class TwitchHandler
             });
 
     private static string CreateNoTrackFoundResponse(TwitchRequestUser e)
+        => PlaceholderReplacer.Render(Settings.BotRespNoTrackFound,
+            new PlaceholderContext { User = e.DisplayName, Pos = $"{GlobalObjects.ReqList.Count}" });
+
+    /// <summary>Values for a chat command. Pass the song the message is about, if there is one.</summary>
+    private static PlaceholderContext CreateCommandContext(string user, TrackInfo song = null) => new(song)
     {
-        string response = Settings.BotRespNoTrackFound;
-        response = response.Replace("{user}", e.DisplayName);
-        response = response.Replace("{artist}", "");
-        response = response.Replace("{title}", "");
-        response = response.Replace("{maxreq}", "");
-        response = response.Replace("{position}", $"{GlobalObjects.ReqList.Count}");
-        response = response.Replace("{errormsg}", "");
-        return response;
+        User = user,
+        Req = GlobalObjects.Requester,
+        MaxReq = $"{Settings.TwSrMaxReq}",
+        MaxLength = $"{Settings.MaxSongLength}",
+        Votes = $"{SkipVotes.Count}/{Settings.BotCmdSkipVoteCount}",
+        Cd = Settings.TwSrCooldown.ToString()
+    };
+
+    /// <summary>Values for a reply about a requested Spotify song, which is not the one playing.</summary>
+    private static PlaceholderContext CreateRequestContext(string user, FullTrack track)
+        => CreateRequestContext(user, track?.Artists?.Select(a => a.Name).ToList(), track?.Name,
+            string.IsNullOrEmpty(track?.Id) ? null : $"https://open.spotify.com/track/{track.Id}");
+
+    /// <summary>Values for a reply about a requested YouTube song, which is not the one playing.</summary>
+    private static PlaceholderContext CreateRequestContext(string user, PearSearch track)
+        => CreateRequestContext(user, track?.Artists, track?.Title,
+            string.IsNullOrEmpty(track?.VideoId) ? null : $"https://www.youtube.com/watch?v={track.VideoId}");
+
+    private static PlaceholderContext CreateRequestContext(string user, List<string> artists, string title, string url)
+    {
+        string artist = string.Join(", ", artists ?? []);
+        return new PlaceholderContext
+        {
+            User = user,
+            Artist = artist,
+            SingleArtist = artists?.FirstOrDefault(),
+            Title = title,
+            Song = PlaceholderContext.FormatSong(artist, title),
+            Url = url,
+            MaxLength = Settings.MaxSongLength.ToString()
+        };
     }
 
-    private static string CreateResponse(PlaceholderContext context, string template)
+    /// <summary>Reminder text for chat. Can use the current song, but there is no user.</summary>
+    internal static string RenderChatReminder(string template)
+        => PlaceholderReplacer.Render(template, CreateCommandContext(null, GlobalObjects.CurrentSong));
+
+    /// <summary>Looks up the time to play only when the message shows it.</summary>
+    private static async Task<string> GetTimeToPlayForAsync(string template, string trackId)
     {
-        // Use reflection to get all properties of PlaceholderContext
-        PropertyInfo[] properties = typeof(PlaceholderContext).GetProperties();
+        if (template?.Contains("{ttp}") != true)
+            return "";
 
-        foreach (PropertyInfo property in properties)
+        try
         {
-            string placeholder = $"{{{property.Name.ToLower()}}}"; // Placeholder format, e.g., "{user}"
-
-            if (placeholder == "{singleartist}")
-                placeholder = "{single_artist}";
-            else if (placeholder == "{playlistname}")
-                placeholder = "{playlist_name}";
-            else if (placeholder == "{playlisturl}")
-                placeholder = "{playlist_url}";
-
-            string value = property.GetValue(context)?.ToString() ?? string.Empty; // Get property value or empty string if null
-            template = template.Replace(placeholder, value); // Replace placeholder in the template with value
+            return await GetEstimatedTimeToPlay(trackId, refreshIfMissing: true);
         }
-
-        if (template.Contains("{{") && template.Contains("}}"))
+        catch (Exception e)
         {
-            if (string.IsNullOrEmpty(context.Req))
-            {
-                int start = template.IndexOf("{{", StringComparison.Ordinal);
-                int end = template.IndexOf("}}", start, StringComparison.Ordinal) + 2;
-
-                if (start >= 0 && end >= start)
-                {
-                    template = template.Remove(start, end - start);
-                }
-            }
-            else
-            {
-                template = template.Replace("{{", "").Replace("}}", "");
-            }
+            Logger.Error(LogSource.Songrequest, "Could not estimate the time to play.", e);
+            return "";
         }
-
-        template = CleanFormatString(template);
-        return template;
     }
 
     private static string CreateSuccessResponse(FullTrack track, string displayName, string response, int userRequestCount,
-        List<int> userLevels)
+        List<int> userLevels, string timeToPlay)
     {
-        string artists = "";
-        string singleArtist = "";
-
         //Fix for russia where Spotify is not available
         if (track.Restrictions is { Count: > 0 })
             return Resources.common_track_added;
 
-        try
-        {
-            artists = string.Join(", ", track.Artists.Select(o => o.Name).ToList());
-            singleArtist = track.Artists.FirstOrDefault()?.Name;
-        }
-        catch (Exception e)
-        {
-            Logger.LogExc(e);
-            IoManager.WriteOutput($"{GlobalObjects.RootDirectory}/dev_log.txt", Json.Serialize(track));
-        }
-
-        response = response.Replace("{user}", displayName);
-        response = response.Replace("{artist}", artists);
-        response = response.Replace("{single_artist}", singleArtist);
-        response = response.Replace("{title}", track.Name);
-        response = response.Replace("{maxreq}", GetMaxRequestsDisplayString(userLevels));
-        response = response.Replace("{userreq}", $"{userRequestCount}");
-        int position = GetSpotifyRequestPosition(track.Id);
-        response = response.Replace("{position}", $"{position}");
-        response = response.Replace("{pos}", $"{position}");
-        response = response.Replace("{errormsg}", "");
-        response = CleanFormatString(response);
-
-        return response;
+        PlaceholderContext context = CreateRequestContext(displayName, track);
+        context.Req = displayName;
+        context.MaxReq = GetMaxRequestsDisplayString(userLevels);
+        context.UserReq = $"{userRequestCount}";
+        context.Pos = $"{GetSpotifyRequestPosition(track.Id)}";
+        context.Ttp = timeToPlay;
+        return PlaceholderReplacer.Render(response, context);
     }
 
     private static string CreateSuccessResponse(PearSearch track, string displayName, string response, int userRequestCount,
-        List<int> userLevels)
+        List<int> userLevels, string timeToPlay)
     {
-        string artists = "";
-        string singleArtist = "";
-
-        try
-        {
-            artists = string.Join(", ", track.Artists);
-            singleArtist = track.Artists.FirstOrDefault();
-        }
-        catch (Exception e)
-        {
-            Logger.LogExc(e);
-            IoManager.WriteOutput($"{GlobalObjects.RootDirectory}/dev_log.txt", Json.Serialize(track));
-        }
-
-        response = response.Replace("{user}", displayName);
-        response = response.Replace("{artist}", artists);
-        response = response.Replace("{single_artist}", singleArtist);
-        response = response.Replace("{title}", track.Title);
-        response = response.Replace("{maxreq}", GetMaxRequestsDisplayString(userLevels));
-        response = response.Replace("{userreq}", $"{userRequestCount}");
+        PlaceholderContext context = CreateRequestContext(displayName, track);
+        context.Req = displayName;
+        context.MaxReq = GetMaxRequestsDisplayString(userLevels);
+        context.UserReq = $"{userRequestCount}";
         // Not looked up in the player queue: the song was just inserted right after the playing one and is
         // only moved behind the older requests (EnsureOrderAsync) once this reply has been sent.
-        int position = GetPendingRequestPosition(track.VideoId);
-        response = response.Replace("{position}", $"{position}");
-        response = response.Replace("{pos}", $"{position}");
-        response = response.Replace("{errormsg}", "");
-        response = CleanFormatString(response);
-
-        return response;
+        context.Pos = $"{GetPendingRequestPosition(track.VideoId)}";
+        context.Ttp = timeToPlay;
+        return PlaceholderReplacer.Render(response, context);
     }
 
     /// <summary>
@@ -4101,39 +3899,6 @@ public static class TwitchHandler
             seconds = t.Seconds.ToString();
 
         return minutes + ":" + seconds;
-    }
-
-    private static string GetCurrentSong()
-    {
-        string currentSong = Settings.Commands.First(c => c.CommandType == Enums.CommandType.Song).Response;
-
-        currentSong = currentSong.Format(
-            singleArtist => GlobalObjects.CurrentSong.FullArtists != null ? GlobalObjects.CurrentSong.FullArtists.FirstOrDefault().Name : GlobalObjects.CurrentSong.Artists,
-            artist => GlobalObjects.CurrentSong.Artists,
-            title => GlobalObjects.CurrentSong.Title,
-            extra => "",
-            uri => GlobalObjects.CurrentSong.SongId,
-            url => GlobalObjects.CurrentSong.Url
-        ).Format();
-        currentSong = Regex.Replace(currentSong, @"@?\{user\}", "");
-
-        currentSong = currentSong.Trim();
-
-        RequestObject rq = GlobalObjects.ReqList.FirstOrDefault(x => x.Trackid == GlobalObjects.CurrentSong.SongId);
-        if (rq != null)
-        {
-            currentSong = currentSong.Replace("{{", "");
-            currentSong = currentSong.Replace("}}", "");
-            currentSong = currentSong.Replace("{req}", rq.Requester);
-        }
-        else
-        {
-            int start = currentSong.IndexOf("{{", StringComparison.Ordinal);
-            int end = currentSong.LastIndexOf("}}", StringComparison.Ordinal) + 2;
-            if (start >= 0) currentSong = currentSong.Remove(start, end - start);
-        }
-
-        return currentSong;
     }
 
     private static string GetCurrentSongTitle()
@@ -4263,16 +4028,18 @@ public static class TwitchHandler
         new(@"\s*@?\{(?:req|requester)\}", RegexOptions.Compiled);
 
     /// <summary>
-    /// Fills {req} / {requester} in a per-song template. With no requester the placeholder is removed
-    /// together with its "@" and surrounding brackets, so "(@{req})" doesn't leave "(@)" behind.
+    /// Fills one song of a {songs} list. With no requester the placeholder is removed together with its
+    /// "@" and surrounding brackets, so "(@{req})" doesn't leave "(@)" behind.
     /// </summary>
-    private static string ReplaceRequester(string template, string requester)
+    private static string RenderSongListEntry(string template, PlaceholderContext context)
     {
-        if (!string.IsNullOrEmpty(requester))
-            return template.Replace("{req}", requester).Replace("{requester}", requester);
+        if (string.IsNullOrEmpty(context.Req))
+        {
+            template = WrappedRequesterPlaceholder.Replace(template, "");
+            template = BareRequesterPlaceholder.Replace(template, "");
+        }
 
-        string result = WrappedRequesterPlaceholder.Replace(template, "");
-        return BareRequesterPlaceholder.Replace(result, "");
+        return PlaceholderReplacer.Fill(template, context);
     }
 
     /// <summary>Requester name for chat, or "" for tracks the player queued itself (playlist / autoplay).</summary>
@@ -4613,37 +4380,15 @@ public static class TwitchHandler
         string template = Settings.BotRespPlayerOwnershipDenied;
         if (!string.IsNullOrWhiteSpace(template))
         {
-            Dictionary<string, string> parameters = new()
+            await SendChatMessage(PlaceholderReplacer.Render(template, new PlaceholderContext
             {
-                { "user", requester?.DisplayName ?? "" },
-                { "cmd", "" },
-                { "req", "" },
-                { "artist", "" },
-                { "single_artist", "" },
-                { "title", "" },
-                { "errormsg", "" },
-                { "maxlength", Settings.MaxSongLength.ToString() },
-                { "maxreq", Settings.TwSrMaxReq.ToString() },
-                { "userreq", "" },
-                { "song", "" },
-                { "playlist_name", "" },
-                { "playlist_url", "" },
-                { "votes", "" },
-                { "cd", "" },
-                { "url", "" },
-                { "queue", "" },
-                { "commands", "" },
-                { "userlevel", "" },
-                { "ttp", "" },
-                { "reason", "" },
-                { "pos", "" },
-                { "songs", "" },
-                { "active_player", GetActivePlayerDisplayName() },
-                { "request_player", GetReadableRequestPlayer(requestPlayerType) },
-                { "source", source.ToString() }
-            };
-
-            await SendChatMessage(ReplaceParameters(template, parameters));
+                User = requester?.DisplayName,
+                MaxLength = Settings.MaxSongLength.ToString(),
+                MaxReq = Settings.TwSrMaxReq.ToString(),
+                ActivePlayer = GetActivePlayerDisplayName(),
+                RequestPlayer = GetReadableRequestPlayer(requestPlayerType),
+                Source = source.ToString()
+            }));
         }
 
         Logger.Warning(LogSource.Songrequest,
@@ -4903,13 +4648,11 @@ public static class TwitchHandler
                 return false;
             }
 
-            response = Settings.BotRespBlacklist;
-            response = response.Replace("{user}", e?.DisplayName ?? "");
-            response = response.Replace("{artist}", artistName ?? "");
-            response = response.Replace("{title}", "");
-            response = response.Replace("{maxreq}", "");
-            response = response.Replace("{errormsg}", "");
-            response = CleanFormatString(response);
+            PlaceholderContext context = CreateRequestContext(e?.DisplayName, track);
+            // Name the artist that is blocked, not everyone on the track.
+            context.Artist = artistName;
+            context.SingleArtist = artistName;
+            response = PlaceholderReplacer.Render(Settings.BotRespBlacklist, context);
             return true;
         }
         catch (Exception ex)
@@ -4958,31 +4701,10 @@ public static class TwitchHandler
         {
             if (IsInQueue(track.Id))
             {
-                Dictionary<string, string> parameters = new()
-                {
-                    {"user", e.DisplayName},
-                    {"song", $"{string.Join(", ", track.Artists.Select(a => a.Name).ToList())} - {track.Name}"},
-                    {"artist", string.Join(", ", track.Artists.Select(a => a.Name).ToList())},
-                    {"single_artist", track.Artists.First().Name},
-                    {"title", track.Name},
-                    {"maxreq", Settings.TwSrMaxReq.ToString()},
-                    {"errormsg", ""}
-                };
-
-                response = ReplaceParameters(Settings.BotRespIsInQueue, parameters);
+                PlaceholderContext context = CreateRequestContext(e.DisplayName, track);
+                context.MaxReq = Settings.TwSrMaxReq.ToString();
+                response = PlaceholderReplacer.Render(Settings.BotRespIsInQueue, context);
                 return true;
-
-                //response = Settings.Settings.BotRespIsInQueue;
-                //response = response.Replace("{user}", e.DisplayName);
-                //response = response.Replace("{song}",
-                //    $"{string.Join(", ", track.Artists.Select(a => a.Name).ToList())} - {track.Name}");
-                //response = response.Replace("{artist}", string.Join(", ", track.Artists.Select(a => a.Name).ToList()));
-                //response = response.Replace("{single_artist}", track.Artists.First().Name);
-                //response = response.Replace("{title}", track.Name);
-                //response = response.Replace("{maxreq}", Settings.Settings.TwSrMaxReq.ToString());
-                //response = response.Replace("{errormsg}", "");
-                //response = CleanFormatString(response);
-                //return true;
             }
         }
         catch (Exception ex)
@@ -5000,18 +4722,9 @@ public static class TwitchHandler
         {
             if (IsInQueue(track.VideoId))
             {
-                Dictionary<string, string> parameters = new()
-                {
-                    {"user", e.DisplayName},
-                    {"song", $"{string.Join(", ", track.Artists)} - {track.Title}"},
-                    {"artist", string.Join(", ", track.Artists)},
-                    {"single_artist", track.Artists.First()},
-                    {"title", track.Title},
-                    {"maxreq", Settings.TwSrMaxReq.ToString()},
-                    {"errormsg", ""}
-                };
-
-                response = ReplaceParameters(Settings.BotRespIsInQueue, parameters);
+                PlaceholderContext context = CreateRequestContext(e.DisplayName, track);
+                context.MaxReq = Settings.TwSrMaxReq.ToString();
+                response = PlaceholderReplacer.Render(Settings.BotRespIsInQueue, context);
                 return true;
             }
         }
@@ -5045,23 +4758,7 @@ public static class TwitchHandler
                 $"Track unavailable in streamer market: {track.Name} ({track.Id}). " +
                 $"IsPlayable={track.IsPlayable}, Restrictions={restrictionReason ?? "none"}");
 
-            string song = track.Artists is { Count: > 0 }
-                ? $"{string.Join(", ", track.Artists.Select(a => a.Name))} - {track.Name}"
-                : track.Name ?? "";
-
-            Dictionary<string, string> parameters = new()
-            {
-                { "user", e?.DisplayName ?? "" },
-                { "song", song },
-                { "artist", track.Artists != null ? string.Join(", ", track.Artists.Select(a => a.Name)) : "" },
-                { "single_artist", track.Artists?.FirstOrDefault()?.Name ?? "" },
-                { "title", track.Name ?? "" },
-                { "errormsg", "" },
-                { "maxreq", "" }
-            };
-
-            response = ReplaceParameters(Settings.BotRespUnavailable, parameters);
-            response = CleanFormatString(response);
+            response = PlaceholderReplacer.Render(Settings.BotRespUnavailable, CreateRequestContext(e?.DisplayName, track));
             return true;
         }
         catch (Exception ex)
@@ -5091,13 +4788,7 @@ public static class TwitchHandler
             if (allowed is { Count: > 0 } && userLevels is { Count: > 0 } && allowed.Intersect(userLevels).Any())
                 return false;
 
-            response = Settings.BotRespTrackExplicit;
-            response = response.Replace("{user}", e?.DisplayName ?? "");
-            response = response.Replace("{artist}", "");
-            response = response.Replace("{title}", "");
-            response = response.Replace("{maxreq}", "");
-            response = response.Replace("{errormsg}", "");
-            response = CleanFormatString(response);
+            response = PlaceholderReplacer.Render(Settings.BotRespTrackExplicit, CreateRequestContext(e?.DisplayName, track));
             return true;
         }
         catch (Exception ex)
@@ -5116,14 +4807,7 @@ public static class TwitchHandler
         {
             if (track.DurationMs >= TimeSpan.FromMinutes(Settings.MaxSongLength).TotalMilliseconds)
             {
-                response = Settings.BotRespLength;
-                response = response.Replace("{user}", e.DisplayName);
-                response = response.Replace("{artist}", "");
-                response = response.Replace("{title}", "");
-                response = response.Replace("{maxreq}", "");
-                response = response.Replace("{errormsg}", "");
-                response = response.Replace("{maxlength}", Settings.MaxSongLength.ToString());
-                response = CleanFormatString(response);
+                response = PlaceholderReplacer.Render(Settings.BotRespLength, CreateRequestContext(e.DisplayName, track));
 
                 return true;
             }
@@ -5151,14 +4835,7 @@ public static class TwitchHandler
 
             if (songDuration >= TimeSpan.FromMinutes(Settings.MaxSongLength))
             {
-                response = Settings.BotRespLength;
-                response = response.Replace("{user}", e.DisplayName);
-                response = response.Replace("{artist}", "");
-                response = response.Replace("{title}", "");
-                response = response.Replace("{maxreq}", "");
-                response = response.Replace("{errormsg}", "");
-                response = response.Replace("{maxlength}", Settings.MaxSongLength.ToString());
-                response = CleanFormatString(response);
+                response = PlaceholderReplacer.Render(Settings.BotRespLength, CreateRequestContext(e.DisplayName, track));
 
                 return true;
             }
@@ -5193,13 +4870,11 @@ public static class TwitchHandler
             // Check if the maximum queue items have been reached for the user level
             if (MaxQueueItems(e.DisplayName, e.UserId, user.UserLevels))
             {
-                response = Settings.BotRespMaxReq;
-                response = response.Replace("{user}", e.DisplayName);
-                response = response.Replace("{artist}", "");
-                response = response.Replace("{title}", "");
-                response = response.Replace("{maxreq}", GetMaxRequestsDisplayString(user.UserLevels));
-                response = response.Replace("{errormsg}", "");
-                response = CleanFormatString(response);
+                response = PlaceholderReplacer.Render(Settings.BotRespMaxReq, new PlaceholderContext
+                {
+                    User = e.DisplayName,
+                    MaxReq = GetMaxRequestsDisplayString(user.UserLevels)
+                });
                 return true;
             }
         }
@@ -5271,16 +4946,14 @@ public static class TwitchHandler
                 {
                     if (string.IsNullOrEmpty(Settings.BotRespRefund))
                         return;
-                    string response = CreateResponse(new PlaceholderContext(GlobalObjects.CurrentSong)
+                    // The refunded song is not known here, and the playing song would be the wrong one.
+                    string response = PlaceholderReplacer.Render(Settings.BotRespRefund, new PlaceholderContext
                     {
                         User = twitchRequestUser.DisplayName,
                         MaxReq = $"{Settings.TwSrMaxReq}",
-                        ErrorMsg = null,
                         MaxLength = $"{Settings.MaxSongLength}",
-                        Votes = $"{SkipVotes.Count}/{Settings.BotCmdSkipVoteCount}",
-                        Req = GlobalObjects.Requester,
                         Reason = GlobalObjects.GetRefundConditionLabel(condition)
-                    }, Settings.BotRespRefund);
+                    });
                     //await SendChatMessage(BroadcasterUserLogin, "Refunded channel points :)");
                     await SendChatMessage(response);
                 }
@@ -5292,8 +4965,12 @@ public static class TwitchHandler
         }
     }
 
-    private static async Task SendChatMessage(string message)
+    internal static async Task SendChatMessage(string message)
     {
+        // Twitch rejects empty messages. A template can end up empty when its placeholders have no value.
+        if (string.IsNullOrWhiteSpace(message))
+            return;
+
         await _chatSendLock.WaitAsync();
         try
         {
@@ -5417,11 +5094,11 @@ public static class TwitchHandler
     private static async Task RespondSkipCooldownAsync(string userName)
     {
         int remaining = GetSkipCooldownRemainingSeconds();
-        string response = CreateResponse(new PlaceholderContext(GlobalObjects.CurrentSong)
+        string response = PlaceholderReplacer.Render(Settings.BotRespCooldown, new PlaceholderContext(GlobalObjects.CurrentSong)
         {
-            User = userName ?? "",
+            User = userName,
             Cd = remaining.ToString()
-        }, Settings.BotRespCooldown);
+        });
 
         Logger.Info(LogSource.Twitch,
             $"Skip on global cooldown ({remaining}s left) — notifying {(string.IsNullOrEmpty(userName) ? "chat" : userName)}.");
@@ -5456,27 +5133,7 @@ public static class TwitchHandler
         (bool isBlacklisted, string response) = await IsSongBlacklisted(trackId);
         if (isBlacklisted)
         {
-            response = ReplaceParameters(response, new Dictionary<string, string>
-            {
-                { "user", user.DisplayName },
-                { "req", "" },
-                { "title", track.Name },
-                { "artist", string.Join(", ", track.Artists.Select(a => a.Name).ToList()) },
-                { "single_artist", track.Artists.First().Name },
-                { "errormsg", "" },
-                { "maxlength", Settings.MaxSongLength.ToString() },
-                { "maxreq", "" },
-                { "song", $"{string.Join(", ", track.Artists.Select(a => a.Name).ToList())} - {track.Name}" },
-                { "playlist_name", "" },
-                { "playlist_url", "" },
-                { "votes", "" },
-                { "cd", "" },
-                { "url", "" },
-                { "queue", "" },
-                { "commands", "" },
-                { "userlevel", "" },
-                { "ttp", "" },
-            });
+            response = PlaceholderReplacer.Render(response, CreateRequestContext(user.DisplayName, track));
             return (false, null, response);
         }
 

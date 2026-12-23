@@ -884,7 +884,7 @@
     <value>URL der Playlist</value>
   </data>
   <data name="param_song_list_description" xml:space="preserve">
-    <value>Nur für den Befehl !pos. Erstellt eine Liste der Songs, die der Benutzer in der Warteschlange hat, mit ihrer Position</value>
+    <value>Für !pos und !queue: Wiederholt den Teil zwischen den Tags für jeden Song. Darin funktionieren {pos}, {song}, {req} und {ttp}</value>
   </data>
   <data name="param_votes_description" xml:space="preserve">
     <value>Anzahl der Stimmen für Voteskip-Stimmen/Gesamt</value>
@@ -3199,5 +3199,80 @@ Songify Premium kannst du weiterhin über Start oder Info öffnen.</value>
   </data>
   <data name="window_settings_ws_activity_hint" xml:space="preserve">
     <value>Die letzten 100 Nachrichten an Songify und die Antworten, neueste zuerst. Passwörter werden ausgeblendet.</value>
+  </data>
+  <data name="window_settings_chat_reminder" xml:space="preserve">
+    <value>Chat-Erinnerung</value>
+  </data>
+  <data name="window_settings_chat_reminder_enable" xml:space="preserve">
+    <value>Regelmäßig eine Erinnerung im Chat posten</value>
+  </data>
+  <data name="window_settings_chat_reminder_only_live" xml:space="preserve">
+    <value>Nur während der Stream live ist</value>
+  </data>
+  <data name="window_settings_chat_reminder_message" xml:space="preserve">
+    <value>Nachricht</value>
+  </data>
+  <data name="window_settings_chat_reminder_interval" xml:space="preserve">
+    <value>Intervall (Minuten)</value>
+  </data>
+  <data name="window_settings_chat_reminder_min_messages" xml:space="preserve">
+    <value>Mindestanzahl an Chatnachrichten seit der letzten Erinnerung (0 = aus)</value>
+  </data>
+  <data name="window_settings_chat_reminder_hint" xml:space="preserve">
+    <value>Du kannst Platzhalter für den aktuellen Song verwenden, z. B. {song}, {artist} und {title}. Ist der Chat zu ruhig, wartet die Erinnerung, bis genug Nachrichten geschrieben wurden. Nachrichten vom Chatbot-Konto und von ignorierten Benutzern zählen nicht.</value>
+  </data>
+  <data name="window_responseparams_for" xml:space="preserve">
+    <value>Parameter für: {0}</value>
+  </data>
+  <data name="window_responseparams_show_all" xml:space="preserve">
+    <value>Alle anzeigen</value>
+  </data>
+  <data name="window_responseparams_not_sent" xml:space="preserve">
+    <value>Songify sendet diese Nachricht derzeit nicht.</value>
+  </data>
+  <data name="param_title_description" xml:space="preserve">
+    <value>Titel des aktuellen Songs oder Songwunsches</value>
+  </data>
+  <data name="param_position_description" xml:space="preserve">
+    <value>Position des Songs in der Warteschlange</value>
+  </data>
+  <data name="param_playlist_description" xml:space="preserve">
+    <value>Name der Playlist, zu der der Song hinzugefügt wurde</value>
+  </data>
+  <data name="param_state_description" xml:space="preserve">
+    <value>Ob Songwünsche jetzt aktiviert oder deaktiviert sind (enabled/disabled)</value>
+  </data>
+  <data name="param_volume_description" xml:space="preserve">
+    <value>Lautstärke in Prozent</value>
+  </data>
+  <data name="window_settings_nav_chat" xml:space="preserve">
+    <value>Chat</value>
+  </data>
+  <data name="window_settings_tab_announcements" xml:space="preserve">
+    <value>Ankündigungen</value>
+  </data>
+  <data name="window_settings_tab_filtering" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="window_settings_connection" xml:space="preserve">
+    <value>Verbindung</value>
+  </data>
+  <data name="window_settings_song_announcements" xml:space="preserve">
+    <value>Song-Ankündigungen</value>
+  </data>
+  <data name="window_botresponses_group_rejected" xml:space="preserve">
+    <value>Abgelehnte Songs</value>
+  </data>
+  <data name="window_settings_twitch_main_hint" xml:space="preserve">
+    <value>Wird für Songwünsche, Belohnungen und Chat benötigt.</value>
+  </data>
+  <data name="window_settings_twitch_bot_hint" xml:space="preserve">
+    <value>Optional. Kann statt des Broadcasters im Chat schreiben.</value>
+  </data>
+  <data name="window_settings_twitch_login_expired" xml:space="preserve">
+    <value>Anmeldung abgelaufen. Bitte melde dich erneut an.</value>
+  </data>
+  <data name="window_settings_spotify_not_linked" xml:space="preserve">
+    <value>Nicht verknüpft</value>
   </data>
 </root>
