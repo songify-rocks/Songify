@@ -118,18 +118,26 @@ SHA1:   $exeSHA1
 SHA256: $exeSHA256
 "@ | Set-Content -Path $checksumFilePath -Encoding utf8
 
-$exeVersion = (Get-Item $exeFilePath).VersionInfo.ProductVersion
-$updateXmlPath = Join-Path $PublishDir "update-beta.xml"
-@"
+# FileVersion, not ProductVersion: the SDK appends "+<commit hash>" to ProductVersion,
+# which AutoUpdater.NET cannot parse as a version.
+$exeVersion = (Get-Item $exeFilePath).VersionInfo.FileVersion
+$updateXml = @"
 <?xml version="1.0" encoding="UTF-8"?>
 <item>
     <version>$exeVersion</version>
-    <url>https://songify.rocks/Songify.zip</url>
+    <url>https://github.com/songify-rocks/Songify/releases/latest/download/Songify.zip</url>
     <checksum algorithm="MD5">$zipMD5</checksum>
     <mandatory>true</mandatory>
 </item>
-"@ | Set-Content -Path $updateXmlPath -Encoding utf8
+"@
+
+# One manifest per release channel (see Settings.GetUpdateFeedUrl).
+$updateXmlPaths = @("update.xml", "update-beta.xml", "update-dev.xml") |
+    ForEach-Object { Join-Path $PublishDir $_ }
+foreach ($updateXmlPath in $updateXmlPaths) {
+    $updateXml | Set-Content -Path $updateXmlPath -Encoding utf8
+}
 
 Write-Host "Packaged $zipFilePath"
 Write-Host "Wrote $checksumFilePath"
-Write-Host "Wrote $updateXmlPath"
+$updateXmlPaths | ForEach-Object { Write-Host "Wrote $_" }
